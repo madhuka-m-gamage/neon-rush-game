@@ -18,6 +18,7 @@ func _initialize() -> void:
 		test_new_achievements(gs)
 		test_daily_route_stable(gs)
 	test_no_removed_refs()
+	test_step_lane_bounds()
 	if _fails == 0:
 		print("SELF_CHECK OK")
 	else:
@@ -82,4 +83,12 @@ func test_no_removed_refs() -> void:
 					_check(false, "%s contains banned word 'ward'" % fname)
 		fname = dir.get_next()
 	dir.list_dir_end()
+
+
+func test_step_lane_bounds() -> void:
+	var amb = load("res://scripts/ambulance.gd")
+	_check(amb.step_lane(0, -1) == 0, "lane 0 left should clamp to 0")
+	_check(amb.step_lane(3, 1) == 3, "lane 3 right should clamp to 3")
+	_check(amb.step_lane(1, 1) == 2, "lane 1 right should be 2")
+
 

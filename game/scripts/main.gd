@@ -5,7 +5,6 @@ enum Mode { TITLE, PLAYING, PAUSED, RESULT, GARAGE }
 const TRAFFIC_SCENE: PackedScene = preload("res://scenes/traffic_car.tscn")
 const ROADWORK_SCENE: PackedScene = preload("res://scenes/roadwork_hazard.tscn")
 
-const LANE_CENTERS: Array[float] = [-165.0, -55.0, 55.0, 165.0]
 const PIXELS_PER_METER := 14.0
 const RUSH_HOUR_DURATION := 10.0
 
@@ -32,11 +31,6 @@ var _siren_clears: int = 0
 var _impacts: int = 0
 var _spawn_timer: float = 0.6
 var _low_time_beep_timer: float = 0.0
-var _drag_touch_id: int = -1
-var _touch_start_pos: Vector2 = Vector2.ZERO
-var _touch_start_time_ms: int = 0
-var _touch_is_dragging: bool = false
-var _touch_siren_fired: bool = false
 var _tilt_controller: TiltController = null
 var _last_viewport_size: Vector2 = Vector2.ZERO
 var _visible_half_w: float = 1100.0
@@ -161,49 +155,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	# Mobile Tap-to-Siren + subtle Drag-Steer fallback when tilting is off or unavailable
+	if event.is_action_pressed("steer_left") and not event.is_echo():
+		ambulance.shift_lane(-1)
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("steer_right") and not event.is_echo():
+		ambulance.shift_lane(1)
+		get_viewport().set_input_as_handled()
+		return
+
+	# Tap left/right half of screen to snap one lane; siren fires only via button or Space
 	if event is InputEventScreenTouch:
 		var te := event as InputEventScreenTouch
 		if te.pressed:
 			if _tilt_controller != null:
 				_tilt_controller.request_web_permission()
-			if _drag_touch_id == -1:
-				_drag_touch_id = te.index
-				_touch_start_pos = te.position
-				_touch_start_time_ms = Time.get_ticks_msec()
-				_touch_is_dragging = false
-				_touch_siren_fired = false
-				# When tilt steering is active with live sensors, fire Siren Burst immediately on tap press
-				if GameState.tilt_steer_enabled and _tilt_controller != null and _tilt_controller.is_sensor_active():
-					_touch_siren_fired = true
-					ambulance.try_trigger_siren()
-			else:
-				# Multi-touch tap anywhere fires Siren Burst immediately
-				ambulance.try_trigger_siren()
-		elif te.index == _drag_touch_id:
-			var elapsed_ms: int = Time.get_ticks_msec() - _touch_start_time_ms
-			var moved_px: float = te.position.distance_to(_touch_start_pos)
-			if not _touch_siren_fired and not _touch_is_dragging and moved_px < 28.0 and elapsed_ms < 360:
-				ambulance.try_trigger_siren()
-			_drag_touch_id = -1
-			_touch_is_dragging = false
-			_touch_siren_fired = false
-			ambulance.clear_touch_steer()
-	elif event is InputEventScreenDrag:
-		var de := event as InputEventScreenDrag
-		if de.index == _drag_touch_id or _drag_touch_id == -1:
-			if _drag_touch_id == -1:
-				_drag_touch_id = de.index
-				_touch_start_pos = de.position
-				_touch_start_time_ms = Time.get_ticks_msec()
-			if not _touch_is_dragging:
-				var tilt_live: bool = GameState.tilt_steer_enabled and _tilt_controller != null and _tilt_controller.is_sensor_active()
-				var drag_thresh: float = 28.0 if tilt_live else 18.0
-				if de.position.distance_to(_touch_start_pos) >= drag_thresh:
-					_touch_is_dragging = true
-			if _touch_is_dragging:
-				var world_pos: Vector2 = _screen_to_world(de.position)
-				ambulance.set_touch_steer_x(world_pos.x)
+			var vp_w: float = get_viewport().get_visible_rect().size.x
+			ambulance.shift_lane(-1 if te.position.x < vp_w * 0.5 else 1)
 
 
 func _screen_to_world(screen_pos: Vector2) -> Vector2:
@@ -420,7 +389,7 @@ func _update_spawning(delta: float) -> void:
 	# Find lanes that don't have a freshly spawned obstacle near the top
 	var min_lane_gap: float = 195.0 if _rush_hour_active else 230.0
 	var open_lanes: Array[int] = []
-	for lane_i in range(LANE_CENTERS.size()):
+	for lane_i in range(Ambulance.LANE_CENTERS.size()):
 		if _is_lane_clear_near(lane_i, spawn_y, min_lane_gap):
 			open_lanes.append(lane_i)
 
@@ -428,7 +397,7 @@ func _update_spawning(delta: float) -> void:
 		return
 
 	# Never block all 4 lanes at once: ensure at least 1 lane remains passable
-	var occupied_top: int = LANE_CENTERS.size() - open_lanes.size()
+	var occupied_top: int = Ambulance.LANE_CENTERS.size() - open_lanes.size()
 	if occupied_top >= 3:
 		return
 
@@ -439,7 +408,7 @@ func _update_spawning(delta: float) -> void:
 
 	if randf() < hazard_chance:
 		var rw: Area2D = ROADWORK_SCENE.instantiate()
-		rw.position = Vector2(LANE_CENTERS[chosen_lane], spawn_y)
+		rw.position = Vector2(Ambulance.LANE_CENTERS[chosen_lane], spawn_y)
 		rw.lane_index = chosen_lane
 		traffic_container.add_child(rw)
 	else:
@@ -457,13 +426,13 @@ func _update_spawning(delta: float) -> void:
 				var possible_dirs: Array[int] = []
 				if chosen_lane > 0 and _is_lane_clear_near(chosen_lane - 1, spawn_y, 190.0):
 					possible_dirs.append(-1)
-				if chosen_lane < LANE_CENTERS.size() - 1 and _is_lane_clear_near(chosen_lane + 1, spawn_y, 190.0):
+				if chosen_lane < Ambulance.LANE_CENTERS.size() - 1 and _is_lane_clear_near(chosen_lane + 1, spawn_y, 190.0):
 					possible_dirs.append(1)
 				if not possible_dirs.is_empty():
 					drift_dir = possible_dirs[randi() % possible_dirs.size()]
 				else:
 					behav = 1
-		car.position = Vector2(LANE_CENTERS[chosen_lane], spawn_y)
+		car.position = Vector2(Ambulance.LANE_CENTERS[chosen_lane], spawn_y)
 		var speed_mult: float = 1.18 if _rush_hour_active else 1.0
 		car.setup(chosen_type, chosen_lane, behav, drift_dir, speed_mult)
 		car.horn_triggered.connect(_on_traffic_car_horn)
@@ -487,7 +456,7 @@ func _on_traffic_car_horn(car: Area2D, reason: String) -> void:
 
 
 func _is_lane_clear_near(lane_idx: int, y_ref: float, min_gap: float) -> bool:
-	var lane_x: float = LANE_CENTERS[lane_idx]
+	var lane_x: float = Ambulance.LANE_CENTERS[lane_idx]
 	for child in traffic_container.get_children():
 		if not is_instance_valid(child) or child.is_queued_for_deletion():
 			continue
@@ -684,9 +653,6 @@ func _start_new_run() -> void:
 	_crash_shields = GameState.get_starting_crash_shields()
 	_speed_spark_accum = 0.0
 	_spawn_timer = 0.65
-	_drag_touch_id = -1
-	_touch_is_dragging = false
-	_touch_siren_fired = false
 	if _tilt_controller != null:
 		_tilt_controller.request_web_permission()
 		_tilt_controller.request_auto_calibrate()
@@ -833,9 +799,6 @@ func _resume_game() -> void:
 	if mode != Mode.PAUSED:
 		return
 	mode = Mode.PLAYING
-	_drag_touch_id = -1
-	_touch_is_dragging = false
-	_touch_siren_fired = false
 	ambulance.clear_touch_steer()
 	if _tilt_controller != null and GameState.tilt_steer_enabled:
 		_tilt_controller.request_auto_calibrate()
