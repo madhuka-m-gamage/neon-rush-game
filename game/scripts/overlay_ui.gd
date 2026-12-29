@@ -1905,7 +1905,7 @@ func _build_leaderboard_panel(bold: Font, reg: Font, touch: bool) -> void:
 	_lb_status_lbl.text = "SYNCING..."
 	_lb_status_lbl.add_theme_font_override("font", reg)
 	_lb_status_lbl.add_theme_font_size_override("font_size", 13 if not touch else 15)
-	_lb_status_lbl.add_theme_color_override("font_color", UITheme.COL_MUTED)
+	_lb_status_lbl.add_theme_color_override("font_color", UITheme.COL_TEXT_DIM)
 	vb.add_child(_lb_status_lbl)
 
 	_lb_rows_box = VBoxContainer.new()
@@ -1938,7 +1938,7 @@ func _on_leaderboard_loaded(entries: Array, ok: bool, status_msg: String) -> voi
 		var empty_lbl := Label.new()
 		empty_lbl.text = "NO SCORES RECORDED YET — COMPLETE A ROUTE TO CLAIM #1!"
 		empty_lbl.add_theme_font_size_override("font_size", 14)
-		empty_lbl.add_theme_color_override("font_color", UITheme.COL_MUTED)
+		empty_lbl.add_theme_color_override("font_color", UITheme.COL_TEXT_DIM)
 		_lb_rows_box.add_child(empty_lbl)
 		return
 	var rank := 1
