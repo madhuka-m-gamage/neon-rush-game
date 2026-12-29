@@ -223,7 +223,8 @@ func _get_web_storage() -> JavaScriptObject:
 		return _web_storage
 	_web_storage_checked = true
 	if OS.has_feature("web"):
-		_web_storage = JavaScriptBridge.get_interface("localStorage")
+		if bool(JavaScriptBridge.eval("typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'")):
+			_web_storage = JavaScriptBridge.get_interface("localStorage")
 	return _web_storage
 
 
@@ -257,7 +258,8 @@ func _get_bridge() -> JavaScriptObject:
 		return _bridge
 	_bridge_checked = true
 	if OS.has_feature("web"):
-		_bridge = JavaScriptBridge.get_interface(_BRIDGE_GLOBAL)
+		if bool(JavaScriptBridge.eval("typeof window !== 'undefined' && typeof window.pillowfortGodotBridge !== 'undefined'")):
+			_bridge = JavaScriptBridge.get_interface(_BRIDGE_GLOBAL)
 	return _bridge
 
 

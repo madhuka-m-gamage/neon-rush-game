@@ -61,16 +61,18 @@ func request_web_permission() -> void:
 	if _permission_requested or not OS.has_feature("web"):
 		return
 	_permission_requested = true
-	var doe: JavaScriptObject = JavaScriptBridge.get_interface("DeviceOrientationEvent")
-	if doe != null:
-		var req_fn: Variant = doe.requestPermission
-		if req_fn != null:
-			doe.requestPermission()
-	var dme: JavaScriptObject = JavaScriptBridge.get_interface("DeviceMotionEvent")
-	if dme != null:
-		var req_m_fn: Variant = dme.requestPermission
-		if req_m_fn != null:
-			dme.requestPermission()
+	if bool(JavaScriptBridge.eval("typeof DeviceOrientationEvent !== 'undefined'")):
+		var doe: JavaScriptObject = JavaScriptBridge.get_interface("DeviceOrientationEvent")
+		if doe != null:
+			var req_fn: Variant = doe.requestPermission
+			if req_fn != null:
+				doe.requestPermission()
+	if bool(JavaScriptBridge.eval("typeof DeviceMotionEvent !== 'undefined'")):
+		var dme: JavaScriptObject = JavaScriptBridge.get_interface("DeviceMotionEvent")
+		if dme != null:
+			var req_m_fn: Variant = dme.requestPermission
+			if req_m_fn != null:
+				dme.requestPermission()
 
 
 func _get_web_screen_angle() -> int:
