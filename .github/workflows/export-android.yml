@@ -69,18 +69,18 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p builds/android
-          godot --headless --verbose --path game --export-debug "Android" ../builds/android/neon-siren-rush-v1.0.0-android.apk
+          godot --headless --verbose --path game --export-debug "Android" ../builds/android/neon-siren-rush-${{ inputs.release_tag || 'v1.1.0' }}-android.apk
           ls -lh builds/android/
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: neon-siren-rush-android
-          path: builds/android/neon-siren-rush-v1.0.0-android.apk
+          path: builds/android/neon-siren-rush-${{ inputs.release_tag || 'v1.1.0' }}-android.apk
 
       - name: Attach APK to GitHub Release
         if: ${{ inputs.release_tag != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ inputs.release_tag }}" builds/android/neon-siren-rush-v1.0.0-android.apk --clobber
+          gh release upload "${{ inputs.release_tag }}" builds/android/neon-siren-rush-${{ inputs.release_tag || 'v1.1.0' }}-android.apk --clobber
