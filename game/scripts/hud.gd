@@ -18,10 +18,6 @@ var _rescue_panel: PanelContainer
 var _rescue_label: Label
 var _rescue_bar: ProgressBar
 var _rescue_pulse_phase: float = 0.0
-var _medevac_panel: PanelContainer
-var _medevac_label: Label
-var _medevac_bar: ProgressBar
-var _medevac_pulse_phase: float = 0.0
 var _nvg_btn: Button
 var _pause_btn: Button
 var _banner_timer: float = 0.0
@@ -247,34 +243,6 @@ func _build_ui() -> void:
 	_rescue_bar.add_theme_stylebox_override("fill", rescue_fill)
 	rescue_vb.add_child(_rescue_bar)
 
-	_medevac_panel = PanelContainer.new()
-	_medevac_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_medevac_panel.add_theme_stylebox_override("panel", _make_hud_glass(UITheme.COL_CYAN, 10, 6))
-	_medevac_panel.visible = false
-	_right_col.add_child(_medevac_panel)
-
-	var medevac_vb := VBoxContainer.new()
-	medevac_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	medevac_vb.add_theme_constant_override("separation", 4)
-	_medevac_panel.add_child(medevac_vb)
-
-	_medevac_label = _make_label("✦ MEDEVAC ESCORT", bold_font, 13 if not touch else 17, UITheme.COL_CYAN)
-	_medevac_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	medevac_vb.add_child(_medevac_label)
-
-	_medevac_bar = ProgressBar.new()
-	_medevac_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_medevac_bar.show_percentage = false
-	_medevac_bar.min_value = 0.0
-	_medevac_bar.max_value = 100.0
-	_medevac_bar.value = 100.0
-	_medevac_bar.custom_minimum_size = Vector2(0, 6 if not touch else 8)
-	var medevac_fill := StyleBoxFlat.new()
-	medevac_fill.bg_color = UITheme.COL_CYAN
-	medevac_fill.set_corner_radius_all(3)
-	_medevac_bar.add_theme_stylebox_override("fill", medevac_fill)
-	medevac_vb.add_child(_medevac_bar)
-
 	var right_mid_spacer := Control.new()
 	right_mid_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -493,29 +461,3 @@ func update_rescue_event(delta: float, active: bool, side: int, time_left: float
 	fill_sb.bg_color = base_col
 	fill_sb.set_corner_radius_all(3)
 	_rescue_bar.add_theme_stylebox_override("fill", fill_sb)
-
-
-func update_medevac_event(delta: float, active: bool, is_inbound: bool, time_left: float, duration: float) -> void:
-	if _medevac_panel == null or _medevac_label == null or _medevac_bar == null:
-		return
-	if not _hud_visible or not active:
-		_medevac_panel.visible = false
-		return
-	_medevac_panel.visible = true
-	_medevac_pulse_phase += delta * 8.5
-	var pulse: float = 0.5 + 0.5 * sin(_medevac_pulse_phase)
-	var ratio: float = 1.0 if is_inbound else clampf(time_left / maxf(duration, 0.01), 0.0, 1.0)
-	var accent_col: Color = UITheme.COL_CYAN.lerp(UITheme.COL_GREEN, 0.35 + 0.35 * pulse)
-	_medevac_panel.add_theme_stylebox_override("panel", _make_hud_glass(accent_col, 10, 6))
-	_medevac_label.add_theme_color_override("font_color", accent_col.lerp(Color.WHITE, pulse * 0.28))
-
-	if is_inbound:
-		_medevac_label.text = "✦ MEDEVAC INBOUND"
-	else:
-		_medevac_label.text = "✦ MEDEVAC • %.1fs" % maxf(0.0, time_left)
-
-	_medevac_bar.value = ratio * 100.0
-	var fill_sb := StyleBoxFlat.new()
-	fill_sb.bg_color = UITheme.COL_CYAN.lerp(UITheme.COL_GREEN, 1.0 - ratio * 0.5)
-	fill_sb.set_corner_radius_all(3)
-	_medevac_bar.add_theme_stylebox_override("fill", fill_sb)

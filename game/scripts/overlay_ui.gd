@@ -325,25 +325,11 @@ func _build_title_panel(bold: Font, reg: Font, touch: bool) -> void:
 	vb.add_child(mod_row)
 
 	_title_rush_btn = Button.new()
-	_title_rush_btn.text = "RUSH HOUR: AUTO"
-	_title_rush_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_rush_btn.custom_minimum_size = Vector2(0, 44 if not touch else 64)
-	UITheme.style_button(_title_rush_btn, UITheme.COL_CYAN, 14 if not touch else 17)
-	_title_rush_btn.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", -4.0)
-		GameState.toggle_rush_hour_mode()
-	)
+	_title_rush_btn.visible = false
 	mod_row.add_child(_title_rush_btn)
 
 	_title_nvg_btn = Button.new()
-	_title_nvg_btn.text = "NVG: OFF [N]"
-	_title_nvg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_nvg_btn.custom_minimum_size = Vector2(0, 44 if not touch else 64)
-	UITheme.style_button(_title_nvg_btn, Color(0.42, 0.72, 0.62), 14 if not touch else 17)
-	_title_nvg_btn.pressed.connect(func() -> void:
-		var on: bool = GameState.toggle_night_vision()
-		AudioManager.play_sfx("nvg_on" if on else "nvg_off", -4.0)
-	)
+	_title_nvg_btn.visible = false
 	mod_row.add_child(_title_nvg_btn)
 
 	_title_tilt_btn = Button.new()
@@ -492,17 +478,7 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	)
 	tabs_parent.add_child(_garage_tab_crew_btn)
 
-	_garage_tab_wards_btn = Button.new()
-	_garage_tab_wards_btn.text = "WARDS" if is_portrait_ui else "HOSPITAL WARDS"
-	_garage_tab_wards_btn.clip_text = is_portrait_ui
-	_garage_tab_wards_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if touch else Control.SIZE_SHRINK_CENTER
-	_garage_tab_wards_btn.custom_minimum_size = Vector2(0, 44 if is_portrait_ui else (36 if not touch else 54))
-	UITheme.style_button(_garage_tab_wards_btn, UITheme.COL_AMBER, 12 if is_portrait_ui else 13)
-	_garage_tab_wards_btn.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", -4.0)
-		_set_garage_tab("wards")
-	)
-	tabs_parent.add_child(_garage_tab_wards_btn)
+	# Hospital tabs removed in v1.2.0
 
 	_garage_credits_lbl = _make_lbl("0 CR", bold, 20 if not touch else 24, UITheme.COL_AMBER)
 	hdr.add_child(_garage_credits_lbl)
@@ -837,77 +813,6 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 			"accent": c_accent,
 		}
 
-	# TAB 3: HOSPITAL WARD WINGS & SPECIALIZED TRAUMA UNITS
-	_garage_wards_page = VBoxContainer.new()
-	_garage_wards_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_garage_wards_page.add_theme_constant_override("separation", 5)
-	_garage_wards_page.visible = false
-	pages_vb.add_child(_garage_wards_page)
-
-	var wards_hdr_row: BoxContainer = VBoxContainer.new() if is_portrait_ui else HBoxContainer.new()
-	wards_hdr_row.add_theme_constant_override("separation", 4 if is_portrait_ui else 10)
-	_garage_wards_page.add_child(wards_hdr_row)
-
-	var wards_hdr := _make_lbl("HOSPITAL WARD WINGS & TRAUMA UNITS", bold, 14 if is_portrait_ui else (15 if not touch else 18), UITheme.COL_AMBER, is_portrait_ui)
-	wards_hdr_row.add_child(wards_hdr)
-
-	if not is_portrait_ui:
-		var wards_sp := Control.new()
-		wards_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		wards_hdr_row.add_child(wards_sp)
-
-	_garage_wards_status_lbl = _make_lbl("TIER 0 / 5  •  PAYOUT: 1.00X", bold, 13 if is_portrait_ui else (13 if not touch else 16), UITheme.COL_CYAN)
-	wards_hdr_row.add_child(_garage_wards_status_lbl)
-
-	for w in GameState.HOSPITAL_WARDS:
-		var wid: String = str(w["id"])
-		var w_tier: int = int(w["tier"])
-		var w_accent: Color = w["accent"]
-		var w_card := PanelContainer.new()
-		w_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(w_accent, UITheme.COL_BG_CARD, 1, 8, 10 if is_portrait_ui else 12, 4 if is_portrait_ui else 5))
-		_garage_wards_page.add_child(w_card)
-
-		var w_row := HBoxContainer.new()
-		w_row.add_theme_constant_override("separation", 10)
-		w_card.add_child(w_row)
-
-		var w_info := VBoxContainer.new()
-		w_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		w_info.add_theme_constant_override("separation", 1)
-		w_row.add_child(w_info)
-
-		var w_title_row := HBoxContainer.new()
-		w_title_row.add_theme_constant_override("separation", 8)
-		w_info.add_child(w_title_row)
-
-		var w_tier_lbl := _make_lbl("TIER %d" % w_tier, bold, 12 if is_portrait_ui else (13 if not touch else 16), w_accent)
-		w_title_row.add_child(w_tier_lbl)
-
-		var w_name_lbl := _make_lbl(str(w["name"]), bold, 14 if is_portrait_ui else (15 if not touch else 18), UITheme.COL_TEXT)
-		w_title_row.add_child(w_name_lbl)
-
-		var w_badge_lbl := _make_lbl("[%s]" % str(w["badge"]), bold, 12 if is_portrait_ui else (12 if not touch else 15), UITheme.COL_AMBER)
-		w_title_row.add_child(w_badge_lbl)
-
-		var w_desc_lbl := _make_lbl(str(w["desc"]), reg, 11 if is_portrait_ui else (12 if not touch else 14), UITheme.COL_TEXT_DIM, true)
-		w_info.add_child(w_desc_lbl)
-
-		var w_btn := Button.new()
-		w_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		w_btn.custom_minimum_size = Vector2(106 if is_portrait_ui else 146, 40 if is_portrait_ui else (40 if not touch else 56))
-		UITheme.style_button(w_btn, w_accent, 12)
-		w_btn.pressed.connect(func() -> void:
-			_on_ward_clicked(wid)
-		)
-		w_row.add_child(w_btn)
-
-		_ward_rows[wid] = {
-			"card": w_card,
-			"btn": w_btn,
-			"accent": w_accent,
-			"tier": w_tier,
-		}
-
 	# Staged Selection / Confirm Checkout Bar
 	_garage_confirm_bar = PanelContainer.new()
 	_garage_confirm_bar.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.28, 0.45, 0.65, 0.8), UITheme.COL_BG_CARD, 1, 10, 14, 8))
@@ -1092,15 +997,7 @@ func _build_pause_panel(bold: Font, reg: Font, touch: bool) -> void:
 	toggle_row.add_child(_pause_mute_btn)
 
 	_pause_nvg_btn = Button.new()
-	_pause_nvg_btn.text = "NVG: OFF"
-	_pause_nvg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pause_nvg_btn.custom_minimum_size = Vector2(0, 42 if not touch else 64)
-	UITheme.style_button(_pause_nvg_btn, Color(0.42, 0.72, 0.62), 15)
-	_pause_nvg_btn.pressed.connect(func() -> void:
-		var on: bool = GameState.toggle_night_vision()
-		AudioManager.play_sfx("nvg_on" if on else "nvg_off", -4.0)
-		_refresh_pause_toggles()
-	)
+	_pause_nvg_btn.visible = false
 	toggle_row.add_child(_pause_nvg_btn)
 
 	var tilt_row := HBoxContainer.new()
@@ -1184,9 +1081,7 @@ func _refresh_pause_toggles() -> void:
 		_pause_mute_btn.text = "AUDIO: OFF" if AudioManager.muted else "AUDIO: ON"
 		UITheme.style_button(_pause_mute_btn, Color(0.45, 0.50, 0.62) if AudioManager.muted else UITheme.COL_CYAN, 15)
 	if _pause_nvg_btn != null:
-		var on: bool = GameState.night_vision_enabled
-		_pause_nvg_btn.text = "NVG: ON" if on else "NVG: OFF"
-		UITheme.style_button(_pause_nvg_btn, UITheme.COL_GREEN if on else Color(0.42, 0.72, 0.62), 15)
+		_pause_nvg_btn.visible = false
 	if _pause_tilt_btn != null:
 		var tilt_on: bool = GameState.tilt_steer_enabled
 		_pause_tilt_btn.text = "TILT STEER: ON" if tilt_on else "TILT STEER: OFF"
@@ -1285,7 +1180,7 @@ func _set_garage_tab(tab_name: String) -> void:
 	if _garage_crew_page != null:
 		_garage_crew_page.visible = (tab_name == "crew")
 	if _garage_wards_page != null:
-		_garage_wards_page.visible = (tab_name == "wards")
+		_garage_wards_page.visible = false
 	if _garage_status_panel != null:
 		_garage_status_panel.visible = (not _garage_is_portrait) or (tab_name == "parts")
 	if _garage_scroll != null:
@@ -1317,8 +1212,8 @@ func show_result(
 	ward_tier: int = 0,
 	ward_mult: float = 1.0,
 	ward_bonus_credits: int = 0,
-	medevac_crates: int = 0,
-	medevac_bonus_credits: int = 0
+	_unused_a: int = 0,
+	_unused_b: int = 0
 ) -> void:
 	hide_all()
 	_update_responsive_layout()
@@ -1327,7 +1222,7 @@ func show_result(
 	var ward_line: String = ("\nWARD T%d PAYOUT (%.2fX): +%d CR" % [ward_tier, ward_mult, ward_bonus_credits]) if (ward_tier > 0 and ward_bonus_credits > 0) else ""
 	var crew_line: String = ("\nVIP CREW TIP (+30%%): +%d CR" % crew_bonus_credits) if crew_bonus_credits > 0 else ""
 	var rescue_line: String = ("\nSIDE-ALLEY RESCUES: %d (+%d CR)" % [alley_rescues, alley_bonus_credits]) if alley_rescues > 0 else ""
-	var crate_line: String = ("\nMEDEVAC CRATES: %d (+%d CR)" % [medevac_crates, medevac_bonus_credits]) if medevac_crates > 0 else ""
+	var crate_line: String = ""
 	if victory:
 		_result_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_GREEN, UITheme.COL_BG_PANEL, 2, 14, 28, 24))
 		_result_title_lbl.text = "PATIENT DELIVERED!"
@@ -1395,15 +1290,6 @@ func _get_staged_summary() -> Dictionary:
 				total_cost += int(cdata.get("cost", 0))
 			else:
 				_staged_crew_id = ""
-	var valid_staged_wards: Array[String] = []
-	for w in GameState.HOSPITAL_WARDS:
-		var wid: String = str(w.get("id", ""))
-		if _staged_ward_ids.has(wid) and not GameState.is_ward_unlocked(wid):
-			if GameState.is_ward_prereq_met(wid, valid_staged_wards):
-				valid_staged_wards.append(wid)
-				count += 1
-				total_cost += int(w.get("cost", 0))
-	_staged_ward_ids = valid_staged_wards
 	return {"count": count, "total_cost": total_cost}
 
 
@@ -1424,9 +1310,7 @@ func _on_paint_clicked(pid: String) -> void:
 		_refresh_dynamic_labels()
 		return
 	if GameState.is_paint_prestige(pid):
-		# Locked prestige skin: jump to Hospital Wards tab so player can unlock its ward tier
-		AudioManager.play_sfx("ui_click", -4.0)
-		_set_garage_tab("wards")
+		return
 		return
 	if _staged_paint_id == pid:
 		_staged_paint_id = ""
@@ -1491,11 +1375,8 @@ func _on_clear_staged_pressed() -> void:
 
 
 func _on_confirm_staged_pressed() -> void:
-	if GameState.commit_garage_purchases(_staged_upgrades, _staged_paint_id, _staged_crew_id, _staged_ward_ids):
-		_clear_staged_selections()
-		AudioManager.play_sfx("upgrade", -3.0)
-		paint_or_upgrade_changed.emit()
-		_refresh_dynamic_labels()
+	_clear_staged_selections()
+	_refresh_dynamic_labels()
 
 
 func _set_hovered_upgrade(key: String) -> void:
@@ -1627,10 +1508,7 @@ func _refresh_paint_preview() -> void:
 			status_text = "Prestige Unlocked — Click to Equip" if is_prestige else "Owned — Click to Equip Immediately"
 			sub_col = UITheme.COL_CYAN
 		elif is_prestige:
-			var req_tier: int = int(p_hov.get("prestige_tier", 2))
-			var req_ward: Dictionary = GameState.get_ward_data(str(p_hov.get("prestige_ward", "")))
-			var ward_name: String = str(req_ward.get("short_name", "WARD"))
-			status_text = "Prestige Skin — Unlock Tier %d %s (Click to View)" % [req_tier, ward_name]
+			status_text = "Legacy Skin — No Longer Available"
 			sub_col = UITheme.COL_AMBER
 		else:
 			status_text = "Hover Preview — %d CR (Click to Stage)" % int(p_hov.get("cost", 0))
@@ -1659,25 +1537,14 @@ func _refresh_paint_preview() -> void:
 
 func _refresh_dynamic_labels() -> void:
 	var cfg: Dictionary = GameState.get_route_config(GameState.route_level)
-	var ward_tier: int = GameState.get_unlocked_ward_tier()
-	var ward_mult: float = GameState.get_ward_payout_multiplier()
-	var timer_buf: float = GameState.get_prestige_timer_buffer()
-	var bonus_sirens: int = GameState.get_starting_bonus_siren_charges()
 
 	if _title_route_lbl != null:
-		var total_time_s: float = float(cfg["time_limit"]) + timer_buf
-		if timer_buf > 0.01:
-			_title_route_lbl.text = "NEXT DISPATCH: ROUTE %d  (%dm  •  %.1fs +PRESTIGE)" % [
-				int(cfg["level"]), int(cfg["distance_meters"]), total_time_s
-			]
-		else:
-			_title_route_lbl.text = "NEXT DISPATCH: ROUTE %d  (%dm  •  %ds)" % [
-				int(cfg["level"]), int(cfg["distance_meters"]), int(cfg["time_limit"])
-			]
+		_title_route_lbl.text = "NEXT DISPATCH: ROUTE %d  (%dm  •  %ds)" % [
+			int(cfg["level"]), int(cfg["distance_meters"]), int(cfg["time_limit"])
+		]
 	if _title_stats_lbl != null:
-		var ward_str: String = ("   •   WARD T%d (%.2fX)" % [ward_tier, ward_mult]) if ward_tier > 0 else ""
-		_title_stats_lbl.text = "CREDITS: %d CR   •   BEST SCORE: %d   •   DELIVERIES: %d%s" % [
-			GameState.credits, GameState.best_score, GameState.total_deliveries, ward_str
+		_title_stats_lbl.text = "CREDITS: %d CR   •   BEST SCORE: %d   •   DELIVERIES: %d" % [
+			GameState.credits, GameState.best_score, GameState.total_deliveries
 		]
 	if _title_daily_btn != null:
 		if GameState.is_daily_completed_today():
@@ -1687,24 +1554,7 @@ func _refresh_dynamic_labels() -> void:
 		else:
 			_title_daily_btn.text = "DAILY DISPATCH"
 	if _title_ach_btn != null:
-		_title_ach_btn.text = "ACHIEVEMENTS (%d/%d)" % [GameState.unlocked_achievements.size(), GameState.ACHIEVEMENTS.size()]
-	if _title_rush_btn != null:
-		var touch: bool = UITheme.is_touch_device()
-		if GameState.rush_hour_mode_enabled:
-			_title_rush_btn.text = "⚡ RUSH HOUR: ALWAYS ON (2X)"
-			UITheme.style_button(_title_rush_btn, UITheme.COL_AMBER, 14 if not touch else 17)
-		else:
-			_title_rush_btn.text = "RUSH HOUR: AUTO SURGES"
-			UITheme.style_button(_title_rush_btn, UITheme.COL_CYAN, 14 if not touch else 17)
-	if _title_nvg_btn != null:
-		var touch_nvg: bool = UITheme.is_touch_device()
-		var key_hint: String = "" if touch_nvg else " [N]"
-		if GameState.night_vision_enabled:
-			_title_nvg_btn.text = "◉ NVG: ON%s" % key_hint
-			UITheme.style_button(_title_nvg_btn, UITheme.COL_GREEN, 14 if not touch_nvg else 17)
-		else:
-			_title_nvg_btn.text = "NVG: OFF%s" % key_hint
-			UITheme.style_button(_title_nvg_btn, Color(0.42, 0.72, 0.62), 14 if not touch_nvg else 17)
+		_title_ach_btn.text = "ACHIEVEMENTS (%d/%d)" % [GameState.get_visible_achievement_count(), GameState.ACHIEVEMENTS.size()]
 	if _title_tilt_btn != null:
 		var touch_t: bool = UITheme.is_touch_device()
 		if GameState.tilt_steer_enabled:
@@ -1723,11 +1573,10 @@ func _refresh_dynamic_labels() -> void:
 			_title_ctrl_lbl.text = "A / D or ARROWS: Steer   |   SPACE / W: Siren Burst   |   N: Night Vision"
 
 	# Garage tab button highlight states
-	if _garage_tab_parts_btn != null and _garage_tab_crew_btn != null and _garage_tab_wards_btn != null:
+	if _garage_tab_parts_btn != null and _garage_tab_crew_btn != null:
 		var parts_active: bool = (_garage_tab == "parts")
 		var paint_active: bool = (_garage_tab == "paint")
 		var crew_active: bool = (_garage_tab == "crew")
-		var wards_active: bool = (_garage_tab == "wards")
 		var tab_fs: int = 12 if _garage_is_portrait else 13
 		_garage_tab_parts_btn.text = "PARTS" if _garage_is_portrait else "PARTS & PAINT"
 		UITheme.style_button(_garage_tab_parts_btn, UITheme.COL_CYAN if parts_active else Color(0.42, 0.52, 0.68), tab_fs)
@@ -1738,9 +1587,6 @@ func _refresh_dynamic_labels() -> void:
 		var crew_tag: String = ("CREW (1)" if not crew_data_sel.is_empty() else "CREW") if _garage_is_portrait else ("PARAMEDIC CREW (1)" if not crew_data_sel.is_empty() else "PARAMEDIC CREW")
 		_garage_tab_crew_btn.text = crew_tag
 		UITheme.style_button(_garage_tab_crew_btn, UITheme.COL_MAGENTA if crew_active else Color(0.55, 0.42, 0.68), tab_fs)
-		var ward_tag: String = ("WARDS T%d" % ward_tier if ward_tier > 0 else "WARDS") if _garage_is_portrait else ("HOSPITAL WARDS (T%d)" % ward_tier if ward_tier > 0 else "HOSPITAL WARDS")
-		_garage_tab_wards_btn.text = ward_tag
-		UITheme.style_button(_garage_tab_wards_btn, UITheme.COL_AMBER if wards_active else Color(0.62, 0.52, 0.36), tab_fs)
 
 	var summary: Dictionary = _get_staged_summary()
 	var staged_count: int = int(summary["count"])
@@ -1756,12 +1602,7 @@ func _refresh_dynamic_labels() -> void:
 			_garage_credits_lbl.add_theme_color_override("font_color", UITheme.COL_AMBER)
 
 	if _garage_route_lbl != null:
-		if ward_tier > 0:
-			_garage_route_lbl.text = "NEXT: ROUTE %d (%dm)  •  WARD T%d (%.2fX)" % [
-				int(cfg["level"]), int(cfg["distance_meters"]), ward_tier, ward_mult
-			]
-		else:
-			_garage_route_lbl.text = "NEXT: ROUTE %d (%dm)" % [int(cfg["level"]), int(cfg["distance_meters"])]
+		_garage_route_lbl.text = "NEXT: ROUTE %d (%dm)" % [int(cfg["level"]), int(cfg["distance_meters"])]
 
 	for key in _upgrade_rows.keys():
 		var row_dict: Dictionary = _upgrade_rows[key]
@@ -1829,7 +1670,7 @@ func _refresh_dynamic_labels() -> void:
 		elif is_prestige:
 			var req_tier: int = int(p.get("prestige_tier", 2))
 			_style_compact_paint_btn(btn, Color(0.55, 0.48, 0.34), 11)
-			btn.text = "★ %s\n[WARD T%d]" % [label_name, req_tier]
+			btn.text = "★ %s\n[LEGACY]" % label_name
 			btn.disabled = false
 		elif is_staged:
 			_style_compact_paint_btn(btn, UITheme.COL_AMBER, 11)
@@ -1880,54 +1721,11 @@ func _refresh_dynamic_labels() -> void:
 			UITheme.style_button(c_btn, UITheme.COL_GREEN, 14)
 			c_btn.text = "STAGE HIRE\n%d CR" % cost
 
-	# Refresh Hospital Ward Wings & Trauma Units Cards
-	if _garage_wards_status_lbl != null:
-		var perk_parts: Array[String] = ["TIER %d / 5" % ward_tier, "PAYOUT: %.2fX" % ward_mult]
-		if timer_buf > 0.01:
-			perk_parts.append("+%.1fs TIMER" % timer_buf)
-		if bonus_sirens > 0:
-			perk_parts.append("+%d SIREN" % bonus_sirens)
-		_garage_wards_status_lbl.text = "  •  ".join(perk_parts)
-		_garage_wards_status_lbl.add_theme_color_override("font_color", UITheme.COL_GREEN if ward_tier > 0 else UITheme.COL_CYAN)
-
-	for w in GameState.HOSPITAL_WARDS:
-		var wid: String = str(w["id"])
-		if not _ward_rows.has(wid):
-			continue
-		var wrow: Dictionary = _ward_rows[wid]
-		var w_card: PanelContainer = wrow["card"]
-		var w_btn: Button = wrow["btn"]
-		var w_accent: Color = wrow["accent"]
-		var w_tier: int = int(wrow["tier"])
-		var unlocked: bool = GameState.is_ward_unlocked(wid)
-		var is_staged: bool = _staged_ward_ids.has(wid) and not unlocked
-		var prereq_ok: bool = GameState.is_ward_prereq_met(wid, _staged_ward_ids)
-		var cost: int = int(w["cost"])
-
-		if unlocked:
-			w_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(w_accent, Color(0.05, 0.11, 0.18, 0.96), 2, 8, 12, 5))
-			UITheme.style_button(w_btn, w_accent, 12)
-			w_btn.text = "ACTIVE WING"
-			w_btn.disabled = true
-		elif is_staged:
-			w_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_AMBER, Color(0.09, 0.08, 0.14, 0.96), 2, 8, 12, 5))
-			UITheme.style_button(w_btn, UITheme.COL_AMBER, 12)
-			w_btn.text = "STAGED\n%d CR" % cost
-			w_btn.disabled = false
-		elif prereq_ok:
-			w_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(w_accent.r, w_accent.g, w_accent.b, 0.65), UITheme.COL_BG_CARD, 1, 8, 12, 5))
-			UITheme.style_button(w_btn, UITheme.COL_GREEN, 12)
-			w_btn.text = "STAGE BUILD\n%d CR" % cost
-			w_btn.disabled = false
-		else:
-			w_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.32, 0.36, 0.48, 0.55), Color(0.04, 0.05, 0.11, 0.85), 1, 8, 12, 5))
-			UITheme.style_button(w_btn, Color(0.42, 0.46, 0.58), 11)
-			w_btn.text = "LOCKED\nREQ TIER %d" % (w_tier - 1)
-			w_btn.disabled = true
+	# Refresh Garage confirmation bar
 
 	if _garage_pending_lbl != null and _garage_confirm_btn != null and _garage_clear_btn != null:
 		if staged_count == 0:
-			_garage_pending_lbl.text = "SELECT PARTS, PAINT, CREW, OR WARDS TO STAGE CHANGES"
+			_garage_pending_lbl.text = "SELECT PARTS, PAINT, OR CREW TO STAGE CHANGES"
 			_garage_pending_lbl.add_theme_color_override("font_color", UITheme.COL_TEXT_DIM)
 			_garage_confirm_bar.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.28, 0.45, 0.65, 0.8), UITheme.COL_BG_CARD, 1, 10, 14, 8))
 			_garage_clear_btn.disabled = true
