@@ -18,9 +18,13 @@
   - `https://github.com/madhuka-m-gamage/neon-rush-game/releases/tag/v1.1.0`
   - Attached binaries: `neon-siren-rush-v1.1.0-android.apk`, `neon-siren-rush-v1.1.0-linux-x86_64.zip`, `neon-siren-rush-v1.1.0-windows-x86_64.zip`.
 - **CI/CD:** Automated Web + Vercel deploy (`.github/workflows/export-web.yml`) and Android APK export (`.github/workflows/export-android.yml`).
+- **Android & Mobile Portrait UX (`PR #9`–`PR #14`):**
+  - Portrait orientation lock (`window/handheld/orientation=1`), gravity/accelerometer sensors for tilt steering, vibration permission & haptics, and custom app icon (`game/project.godot`, `game/export_presets.cfg`).
+  - Dynamic `720x1280` portrait scaling, safe-area insets (`UITheme.get_safe_insets`), portrait camera framing, compact portrait HUD/dashboard, and decoupled toast banner (`game/scripts/main.gd`, `ui_theme.gd`, `hud.gd`, `ambulance_dashboard.gd`).
+  - Zero-scroll 4-tab portrait Hospital Garage (`PARTS`, `PAINT`, `CREW`, `WARDS`) in `game/scripts/overlay_ui.gd`, verified on Samsung Galaxy M21 (`R58N814C66N`).
 
 ## Next
-- Playtest on browser & Android, gather player feedback, and plan `v1.2` features as needed.
+- Tag a `v1.1.1` / `v1.2.0` GitHub release with the updated Android portrait APK, gather mobile playtest feedback, and plan `v1.2` features.
 
 ## How to Run
 - Open `game/project.godot` in Godot 4.5.2 (GL Compatibility renderer) and press **F5**, or run:
