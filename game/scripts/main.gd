@@ -57,6 +57,13 @@ var _speed_spark_accum: float = 0.0
 # Background emergency dispatch / police radio chatter scheduler
 var _radio_chatter_timer: float = 2.5
 
+# One-time first-run hints state
+var _hints_active: bool = false
+var _hint_elapsed: float = 0.0
+var _hint_lane_shown: bool = false
+var _hint_siren_shown: bool = false
+var _hint_timer_shown: bool = false
+
 
 func _ready() -> void:
 	var win_sz: Vector2i = DisplayServer.window_get_size()
@@ -257,36 +264,28 @@ func _process(delta: float) -> void:
 	# Dynamic trauma-based camera screen shake
 	_update_screen_shake(delta)
 
-	# Update HUD & Ambulance Dashboard
-	var speed_kmh: int = int(roundf(_current_speed_px * 0.235))
-	var max_speed_kmh: int = GameState.get_top_speed_kmh_for_level(GameState.get_upgrade_level("top_speed"))
+	# Update minimal HUD
+	if _hints_active:
+		_hint_elapsed += delta
+		var touch: bool = UITheme.is_touch_device()
+		if not _hint_lane_shown and _hint_elapsed >= 0.6:
+			_hint_lane_shown = true
+			hud.show_banner("TAP LEFT / RIGHT TO CHANGE LANE" if touch else "← → TO CHANGE LANE", UITheme.COL_CYAN, 2.2)
+		elif not _hint_siren_shown and ambulance.is_siren_ready():
+			_hint_siren_shown = true
+			hud.show_banner("TAP SIREN TO CLEAR TRAFFIC" if touch else "SPACE = SIREN", UITheme.COL_MAGENTA, 2.2)
+		elif not _hint_timer_shown and _hint_elapsed >= 9.0:
+			_hint_timer_shown = true
+			hud.show_banner("REACH THE HOSPITAL BEFORE TIME RUNS OUT", UITheme.COL_AMBER, 2.2)
+
 	hud.update_hud(
-		delta,
 		_time_left,
 		_dist_rem_m,
 		_total_dist_m,
-		speed_kmh,
-		int(_score),
-		GameState.credits,
-		int(_route_cfg.get("level", 1)),
 		ambulance.get_siren_charge_ratio(),
 		ambulance.get_bonus_siren_charges(),
-		0,
-		1.0
+		_rush_hour_active
 	)
-	hud.update_dashboard_cockpit(
-		delta,
-		speed_kmh,
-		max_speed_kmh,
-		ambulance.get_siren_charge_ratio(),
-		ambulance.get_bonus_siren_charges(),
-		siren_ratio,
-		ambulance.is_slipping(),
-		_rush_hour_active,
-		active_accent
-	)
-	hud.update_crew_status(GameState.get_selected_crew_data(), _crash_shields, GameState.get_starting_crash_shields())
-	hud.update_rush_hour(delta, _rush_hour_active, _rush_hour_timer, RUSH_HOUR_DURATION, false)
 
 	# Check win / loss conditions
 	if _dist_rem_m <= 0.0:
@@ -676,9 +675,11 @@ func _start_new_run() -> void:
 	mode = Mode.PLAYING
 	overlay_ui.hide_all()
 	hud.set_hud_visible(true)
-	hud.update_mute_label(AudioManager.muted)
-	hud.update_crew_status(GameState.get_selected_crew_data(), _crash_shields, GameState.get_starting_crash_shields())
-	hud.update_rush_hour(0.0, _rush_hour_active, _rush_hour_timer, RUSH_HOUR_DURATION, false)
+	_hints_active = not GameState.hints_seen
+	_hint_elapsed = 0.0
+	_hint_lane_shown = false
+	_hint_siren_shown = false
+	_hint_timer_shown = false
 	if GameState.daily_challenge_enabled:
 		AudioManager.play_sfx("rush_hour", -4.5, 1.0)
 		hud.show_banner("DAILY DISPATCH — RUSH HOUR (2X CR)!", UITheme.COL_AMBER, 1.8)
@@ -732,7 +733,11 @@ func _complete_run(victory: bool) -> void:
 		credits_earned = pre_bonus_partial + crew_bonus_credits
 		GameState.record_attempt_credits(final_score, credits_earned)
 
-	GameState.evaluate_run_achievements(victory, _siren_clears, _near_misses, _impacts, GameState.daily_challenge_enabled)
+	var new_achs: Array[String] = GameState.evaluate_run_achievements(victory, _siren_clears, _near_misses, _impacts, GameState.daily_challenge_enabled)
+	if not GameState.hints_seen:
+		GameState.hints_seen = true
+		GameState.save_now()
+	_hints_active = false
 
 	overlay_ui.show_result(
 		victory,
@@ -742,15 +747,7 @@ func _complete_run(victory: bool) -> void:
 		_siren_clears,
 		final_score,
 		credits_earned,
-		rush_bonus_credits,
-		crew_bonus_credits,
-		0,
-		0,
-		0,
-		1.0,
-		0,
-		0,
-		0
+		new_achs
 	)
 
 

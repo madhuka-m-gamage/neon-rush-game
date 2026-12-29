@@ -17,6 +17,7 @@ func _initialize() -> void:
 		test_refund_once(gs)
 		test_new_achievements(gs)
 		test_daily_route_stable(gs)
+		test_hints_flag_roundtrip(gs)
 	test_no_removed_refs()
 	test_step_lane_bounds()
 	if _fails == 0:
@@ -90,5 +91,13 @@ func test_step_lane_bounds() -> void:
 	_check(amb.step_lane(0, -1) == 0, "lane 0 left should clamp to 0")
 	_check(amb.step_lane(3, 1) == 3, "lane 3 right should clamp to 3")
 	_check(amb.step_lane(1, 1) == 2, "lane 1 right should be 2")
+
+
+func test_hints_flag_roundtrip(gs) -> void:
+	gs._apply_save({})
+	_check(gs.hints_seen == false, "default hints_seen should be false")
+	gs._apply_save({"saveVersion": 2, "hintsSeen": true})
+	_check(gs.hints_seen == true, "hints_seen should load as true")
+	_check(bool(gs._serialize().get("hintsSeen", false)) == true, "hintsSeen should serialize as true")
 
 
