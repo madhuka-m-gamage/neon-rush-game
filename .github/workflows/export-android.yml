@@ -1,0 +1,84 @@
+name: Export Android (APK)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional GitHub Release tag to attach the APK to (e.g. v1.0.0)"
+        required: false
+        default: ""
+  push:
+    branches:
+      - staging
+      - main
+    paths:
+      - "game/**"
+      - ".github/workflows/export-android.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.5.2-stable and Android export templates
+        run: |
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/4.5.2.stable"
+          curl -fL "https://github.com/godotengine/godot/releases/download/4.5.2-stable/Godot_v4.5.2-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v4.5.2-stable_linux.x86_64
+          mv /tmp/godot-bin/Godot_v4.5.2-stable_linux.x86_64 "$HOME/.local/bin/godot"
+          rm -rf /tmp/godot.zip /tmp/godot-bin
+
+          curl -fL "https://github.com/godotengine/godot/releases/download/4.5.2-stable/Godot_v4.5.2-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -o -j /tmp/templates.tpz \
+            'templates/android_debug.apk' \
+            'templates/android_release.apk' \
+            'templates/version.txt' \
+            -d "$HOME/.local/share/godot/export_templates/4.5.2.stable"
+          rm -f /tmp/templates.tpz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Android SDK and debug keystore for Godot
+        run: |
+          SDK_PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          keytool -genkey -v -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$HOME/.config/godot/editor_settings-4.5.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${SDK_PATH}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Import Godot project
+        run: godot --headless --path game --import
+
+      - name: Export Android APK
+        run: |
+          mkdir -p builds/android
+          godot --headless --path game --export-debug "Android" ../builds/android/neon-siren-rush-v1.0.0-android.apk
+          ls -lh builds/android/
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-siren-rush-android
+          path: builds/android/neon-siren-rush-v1.0.0-android.apk
+
+      - name: Attach APK to GitHub Release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ inputs.release_tag }}" builds/android/neon-siren-rush-v1.0.0-android.apk --clobber
