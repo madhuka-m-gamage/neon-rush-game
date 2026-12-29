@@ -272,6 +272,7 @@ var rush_hour_mode_enabled: bool = false
 var night_vision_enabled: bool = false
 var tilt_steer_enabled: bool = true
 var tilt_sensitivity: float = 1.0
+var player_callsign: String = "MEDIC-01"
 var _loaded: bool = false
 var _unsub_auto_save: Callable
 
@@ -379,6 +380,7 @@ func _serialize() -> Dictionary:
 		"nightVisionEnabled": night_vision_enabled,
 		"tiltSteerEnabled": tilt_steer_enabled,
 		"tiltSensitivity": tilt_sensitivity,
+		"playerCallsign": player_callsign,
 	}
 
 
@@ -441,6 +443,7 @@ func _load_save() -> void:
 		night_vision_enabled = bool(raw.get("nightVisionEnabled", false))
 		tilt_steer_enabled = bool(raw.get("tiltSteerEnabled", true))
 		tilt_sensitivity = _finite_float(raw.get("tiltSensitivity"), 1.0, 0.5, 2.0)
+		player_callsign = sanitize_callsign(str(raw.get("playerCallsign", "MEDIC-01")))
 	_loaded = true
 	night_vision_changed.emit(night_vision_enabled)
 	tilt_settings_changed.emit()
@@ -820,6 +823,25 @@ func get_route_config(level: int) -> Dictionary:
 	}
 
 
+func sanitize_callsign(raw: String) -> String:
+	var upper: String = raw.strip_edges().to_upper()
+	var out: String = ""
+	for i in range(upper.length()):
+		var c: String = upper[i]
+		if (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "-" or c == "_":
+			out += c
+			if out.length() >= 12:
+				break
+	return out if out.length() >= 2 else "MEDIC-01"
+
+
+func set_player_callsign(raw: String) -> String:
+	player_callsign = sanitize_callsign(raw)
+	save_now()
+	state_changed.emit()
+	return player_callsign
+
+
 func record_delivery(score: int, credits_earned: int) -> void:
 	credits += credits_earned
 	total_deliveries += 1
@@ -828,6 +850,8 @@ func record_delivery(score: int, credits_earned: int) -> void:
 		best_score = score
 	save_now()
 	state_changed.emit()
+	if score > 0:
+		LeaderboardClient.submit_score(player_callsign, maxi(score, best_score), route_level, total_deliveries)
 
 
 func record_attempt_credits(score: int, partial_credits: int) -> void:
@@ -836,6 +860,8 @@ func record_attempt_credits(score: int, partial_credits: int) -> void:
 		best_score = score
 	save_now()
 	state_changed.emit()
+	if score > 0:
+		LeaderboardClient.submit_score(player_callsign, maxi(score, best_score), route_level, total_deliveries)
 
 
 func add_bonus_credits(amount: int) -> void:

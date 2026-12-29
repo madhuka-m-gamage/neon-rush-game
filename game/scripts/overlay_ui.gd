@@ -201,6 +201,11 @@ var _pause_nvg_btn: Button
 var _pause_tilt_btn: Button
 var _pause_sens_btn: Button
 
+var _leaderboard_panel: PanelContainer
+var _lb_status_lbl: Label
+var _lb_rows_box: VBoxContainer
+var _lb_callsign_edit: LineEdit
+
 
 func _ready() -> void:
 	layer = 20
@@ -209,6 +214,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_update_responsive_layout)
 	_update_responsive_layout()
 	GameState.state_changed.connect(_refresh_dynamic_labels)
+	LeaderboardClient.leaderboard_loaded.connect(_on_leaderboard_loaded)
 
 
 func _build_ui() -> void:
@@ -238,6 +244,7 @@ func _build_ui() -> void:
 
 	_build_title_panel(bold, reg, touch)
 	_build_garage_panel(bold, reg, touch)
+	_build_leaderboard_panel(bold, reg, touch)
 	_build_result_panel(bold, reg, touch)
 	_build_pause_panel(bold, reg, touch)
 
@@ -366,6 +373,17 @@ func _build_title_panel(bold: Font, reg: Font, touch: bool) -> void:
 		open_garage_requested.emit()
 	)
 	btn_row.add_child(garage_btn)
+
+	var lb_btn := Button.new()
+	lb_btn.text = "GLOBAL TOP 10"
+	lb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lb_btn.custom_minimum_size = Vector2(0, 44 if not touch else 62)
+	UITheme.style_button(lb_btn, UITheme.COL_AMBER, 16 if not touch else 19)
+	lb_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -4.0)
+		show_leaderboard()
+	)
+	vb.add_child(lb_btn)
 
 
 func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
@@ -1132,6 +1150,8 @@ func hide_all() -> void:
 	_garage_panel.visible = false
 	_result_panel.visible = false
 	_pause_panel.visible = false
+	if _leaderboard_panel != null:
+		_leaderboard_panel.visible = false
 
 
 func show_title() -> void:
@@ -1812,3 +1832,126 @@ func _refresh_dynamic_labels() -> void:
 
 	_refresh_status_metrics()
 	_refresh_paint_preview()
+
+
+func _build_leaderboard_panel(bold: Font, reg: Font, touch: bool) -> void:
+	_leaderboard_panel = PanelContainer.new()
+	_leaderboard_panel.custom_minimum_size = Vector2(640 if not touch else 580, 0)
+	_leaderboard_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_AMBER, UITheme.COL_BG_PANEL, 2, 14, 20, 14))
+	_center.add_child(_leaderboard_panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	_leaderboard_panel.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	vb.add_child(hdr)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "GLOBAL TOP 10"
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.add_theme_font_override("font", bold)
+	title_lbl.add_theme_font_size_override("font_size", 22 if not touch else 25)
+	title_lbl.add_theme_color_override("font_color", UITheme.COL_AMBER)
+	hdr.add_child(title_lbl)
+
+	var close_btn := Button.new()
+	close_btn.text = "CLOSE"
+	close_btn.custom_minimum_size = Vector2(100, 38 if not touch else 48)
+	UITheme.style_button(close_btn, UITheme.COL_CYAN, 14 if not touch else 17)
+	close_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -4.0)
+		show_title()
+	)
+	hdr.add_child(close_btn)
+
+	var cs_row := HBoxContainer.new()
+	cs_row.add_theme_constant_override("separation", 8)
+	vb.add_child(cs_row)
+
+	var cs_lbl := Label.new()
+	cs_lbl.text = "CALLSIGN:"
+	cs_lbl.add_theme_font_override("font", bold)
+	cs_lbl.add_theme_font_size_override("font_size", 14 if not touch else 16)
+	cs_lbl.add_theme_color_override("font_color", UITheme.COL_CYAN)
+	cs_row.add_child(cs_lbl)
+
+	_lb_callsign_edit = LineEdit.new()
+	_lb_callsign_edit.max_length = 12
+	_lb_callsign_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lb_callsign_edit.custom_minimum_size = Vector2(160, 36 if not touch else 46)
+	_lb_callsign_edit.add_theme_font_override("font", bold)
+	_lb_callsign_edit.add_theme_font_size_override("font_size", 15 if not touch else 17)
+	cs_row.add_child(_lb_callsign_edit)
+
+	var sync_btn := Button.new()
+	sync_btn.text = "SYNC BEST"
+	sync_btn.custom_minimum_size = Vector2(130, 36 if not touch else 46)
+	UITheme.style_button(sync_btn, UITheme.COL_GREEN, 14 if not touch else 16)
+	sync_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -4.0)
+		var clean := GameState.set_player_callsign(_lb_callsign_edit.text)
+		_lb_callsign_edit.text = clean
+		_lb_status_lbl.text = "SYNCING..."
+		if GameState.best_score > 0:
+			LeaderboardClient.submit_score(clean, GameState.best_score, GameState.route_level, GameState.total_deliveries)
+		else:
+			LeaderboardClient.fetch_top_scores()
+	)
+	cs_row.add_child(sync_btn)
+
+	_lb_status_lbl = Label.new()
+	_lb_status_lbl.text = "SYNCING..."
+	_lb_status_lbl.add_theme_font_override("font", reg)
+	_lb_status_lbl.add_theme_font_size_override("font_size", 13 if not touch else 15)
+	_lb_status_lbl.add_theme_color_override("font_color", UITheme.COL_MUTED)
+	vb.add_child(_lb_status_lbl)
+
+	_lb_rows_box = VBoxContainer.new()
+	_lb_rows_box.add_theme_constant_override("separation", 6)
+	vb.add_child(_lb_rows_box)
+
+
+func show_leaderboard() -> void:
+	hide_all()
+	_update_responsive_layout()
+	_dim_bg.visible = true
+	_root_margin.visible = true
+	_leaderboard_panel.visible = true
+	if _lb_callsign_edit != null:
+		_lb_callsign_edit.text = GameState.player_callsign
+	if _lb_status_lbl != null:
+		_lb_status_lbl.text = "SYNCING..."
+	LeaderboardClient.fetch_top_scores()
+
+
+func _on_leaderboard_loaded(entries: Array, ok: bool, status_msg: String) -> void:
+	if _lb_status_lbl != null:
+		_lb_status_lbl.text = status_msg
+		_lb_status_lbl.add_theme_color_override("font_color", UITheme.COL_GREEN if ok else UITheme.COL_AMBER)
+	if _lb_rows_box == null:
+		return
+	for child in _lb_rows_box.get_children():
+		child.queue_free()
+	if entries.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "NO SCORES RECORDED YET — COMPLETE A ROUTE TO CLAIM #1!"
+		empty_lbl.add_theme_font_size_override("font_size", 14)
+		empty_lbl.add_theme_color_override("font_color", UITheme.COL_MUTED)
+		_lb_rows_box.add_child(empty_lbl)
+		return
+	var rank := 1
+	for item in entries:
+		if not (item is Dictionary):
+			continue
+		var d := item as Dictionary
+		var row_lbl := Label.new()
+		var cname := str(d.get("name", "MEDIC-01"))
+		var cscore := int(d.get("score", 0))
+		var croute := int(d.get("route", 1))
+		row_lbl.text = "#%d   %-12s   %d PTS   ROUTE %d" % [rank, cname, cscore, croute]
+		row_lbl.add_theme_font_size_override("font_size", 15)
+		row_lbl.add_theme_color_override("font_color", UITheme.COL_AMBER if rank == 1 else UITheme.COL_TEXT)
+		_lb_rows_box.add_child(row_lbl)
+		rank += 1
