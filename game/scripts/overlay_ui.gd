@@ -155,7 +155,7 @@ var _garage_route_lbl: Label
 var _garage_tab_parts_btn: Button
 var _garage_tab_crew_btn: Button
 var _garage_tab_wards_btn: Button
-var _garage_parts_page: HBoxContainer
+var _garage_parts_page: BoxContainer
 var _garage_crew_page: VBoxContainer
 var _garage_wards_page: VBoxContainer
 var _garage_crew_active_lbl: Label
@@ -420,9 +420,11 @@ func _build_title_panel(bold: Font, reg: Font, touch: bool) -> void:
 
 
 func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
+	var is_portrait_ui: bool = (OS.has_feature("android") or OS.has_feature("ios")) or (get_viewport() != null and get_viewport().get_visible_rect().size.x < get_viewport().get_visible_rect().size.y)
 	_garage_panel = PanelContainer.new()
+	_garage_panel.clip_contents = true
 	_garage_panel.custom_minimum_size = Vector2(960 if not touch else 680, 0)
-	_garage_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_MAGENTA, UITheme.COL_BG_PANEL, 2, 14, 20, 12))
+	_garage_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_MAGENTA, UITheme.COL_BG_PANEL, 2, 14, 14 if is_portrait_ui else 20, 10 if is_portrait_ui else 12))
 	_center.add_child(_garage_panel)
 
 	var vb := VBoxContainer.new()
@@ -449,9 +451,10 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 		tabs_parent = tab_row
 
 	_garage_tab_parts_btn = Button.new()
-	_garage_tab_parts_btn.text = "PARTS & PAINT"
+	_garage_tab_parts_btn.text = "PARTS" if is_portrait_ui else "PARTS & PAINT"
+	_garage_tab_parts_btn.clip_text = is_portrait_ui
 	_garage_tab_parts_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if touch else Control.SIZE_SHRINK_CENTER
-	_garage_tab_parts_btn.custom_minimum_size = Vector2(0, 36 if not touch else 54)
+	_garage_tab_parts_btn.custom_minimum_size = Vector2(0, 46 if is_portrait_ui else (36 if not touch else 54))
 	UITheme.style_button(_garage_tab_parts_btn, UITheme.COL_CYAN, 13)
 	_garage_tab_parts_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -460,9 +463,10 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	tabs_parent.add_child(_garage_tab_parts_btn)
 
 	_garage_tab_crew_btn = Button.new()
-	_garage_tab_crew_btn.text = "PARAMEDIC CREW"
+	_garage_tab_crew_btn.text = "CREW" if is_portrait_ui else "PARAMEDIC CREW"
+	_garage_tab_crew_btn.clip_text = is_portrait_ui
 	_garage_tab_crew_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if touch else Control.SIZE_SHRINK_CENTER
-	_garage_tab_crew_btn.custom_minimum_size = Vector2(0, 36 if not touch else 54)
+	_garage_tab_crew_btn.custom_minimum_size = Vector2(0, 46 if is_portrait_ui else (36 if not touch else 54))
 	UITheme.style_button(_garage_tab_crew_btn, UITheme.COL_MAGENTA, 13)
 	_garage_tab_crew_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -471,9 +475,10 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	tabs_parent.add_child(_garage_tab_crew_btn)
 
 	_garage_tab_wards_btn = Button.new()
-	_garage_tab_wards_btn.text = "HOSPITAL WARDS"
+	_garage_tab_wards_btn.text = "WARDS" if is_portrait_ui else "HOSPITAL WARDS"
+	_garage_tab_wards_btn.clip_text = is_portrait_ui
 	_garage_tab_wards_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if touch else Control.SIZE_SHRINK_CENTER
-	_garage_tab_wards_btn.custom_minimum_size = Vector2(0, 36 if not touch else 54)
+	_garage_tab_wards_btn.custom_minimum_size = Vector2(0, 46 if is_portrait_ui else (36 if not touch else 54))
 	UITheme.style_button(_garage_tab_wards_btn, UITheme.COL_AMBER, 13)
 	_garage_tab_wards_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -504,12 +509,12 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	status_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status_hdr_row.add_child(status_sp)
 
-	var status_hint_txt: String = "TAP PARTS TO STAGE & PREVIEW" if touch else "HOVER PARTS TO PREVIEW GAIN  •  CLICK TO STAGE"
-	var status_hint := _make_lbl(status_hint_txt, reg, 12 if not touch else 15, UITheme.COL_TEXT_DIM)
+	var status_hint_txt: String = "TAP TO STAGE" if is_portrait_ui else ("TAP PARTS TO STAGE & PREVIEW" if touch else "HOVER PARTS TO PREVIEW GAIN  •  CLICK TO STAGE")
+	var status_hint := _make_lbl(status_hint_txt, reg, 12 if is_portrait_ui else (12 if not touch else 15), UITheme.COL_TEXT_DIM)
 	status_hdr_row.add_child(status_hint)
 
-	var metrics_hb := HBoxContainer.new()
-	metrics_hb.add_theme_constant_override("separation", 16)
+	var metrics_hb: BoxContainer = VBoxContainer.new() if is_portrait_ui else HBoxContainer.new()
+	metrics_hb.add_theme_constant_override("separation", 5 if is_portrait_ui else 16)
 	status_vb.add_child(metrics_hb)
 
 	var metric_defs: Array[Dictionary] = [
@@ -529,17 +534,17 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 		mrow.add_theme_constant_override("separation", 6)
 		mbox.add_child(mrow)
 
-		var mlbl := _make_lbl(str(mdef["label"]), bold, 13 if not touch else 16, mcol)
+		var mlbl := _make_lbl(str(mdef["label"]), bold, 13 if is_portrait_ui else (13 if not touch else 16), mcol)
 		mrow.add_child(mlbl)
 
 		var msp := Control.new()
 		msp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mrow.add_child(msp)
 
-		var mval := _make_lbl("", bold, 13 if not touch else 16, UITheme.COL_TEXT)
+		var mval := _make_lbl("", bold, 13 if is_portrait_ui else (13 if not touch else 16), UITheme.COL_TEXT)
 		mrow.add_child(mval)
 
-		var mdelta := _make_lbl("", bold, 13 if not touch else 16, UITheme.COL_GREEN)
+		var mdelta := _make_lbl("", bold, 13 if is_portrait_ui else (13 if not touch else 16), UITheme.COL_GREEN)
 		mdelta.visible = false
 		mrow.add_child(mdelta)
 
@@ -547,7 +552,7 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 		mbar.base_color = mcol
 		mbar.staged_color = UITheme.COL_AMBER
 		mbar.preview_color = UITheme.COL_GREEN
-		mbar.custom_minimum_size = Vector2(0, 13 if not touch else 17)
+		mbar.custom_minimum_size = Vector2(0, 11 if is_portrait_ui else (13 if not touch else 17))
 		mbox.add_child(mbar)
 
 		_metric_rows[mkey] = {
@@ -570,9 +575,9 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	_garage_scroll.add_child(pages_vb)
 
 	# TAB 1: PARTS & PAINT + EMERGENCY LIGHTBAR
-	_garage_parts_page = HBoxContainer.new()
+	_garage_parts_page = VBoxContainer.new() if is_portrait_ui else HBoxContainer.new()
 	_garage_parts_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_garage_parts_page.add_theme_constant_override("separation", 16)
+	_garage_parts_page.add_theme_constant_override("separation", 12 if is_portrait_ui else 16)
 	pages_vb.add_child(_garage_parts_page)
 
 	# Left Column: Performance Upgrades
@@ -617,7 +622,7 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 		var buy_btn := Button.new()
 		buy_btn.text = "100 CR"
 		buy_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		buy_btn.custom_minimum_size = Vector2(124, 46 if not touch else 64)
+		buy_btn.custom_minimum_size = Vector2(108 if is_portrait_ui else 124, 54 if is_portrait_ui else (46 if not touch else 64))
 		UITheme.style_button(buy_btn, UITheme.COL_GREEN, 14)
 		var captured_key: String = key
 		buy_btn.pressed.connect(func() -> void:
@@ -695,7 +700,8 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 		var lbid: String = str(lb["id"])
 		var lbbtn := Button.new()
 		lbbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbbtn.custom_minimum_size = Vector2(92, 34 if not touch else 52)
+		lbbtn.custom_minimum_size = Vector2(0 if is_portrait_ui else 92, 44 if is_portrait_ui else (34 if not touch else 52))
+		lbbtn.clip_text = is_portrait_ui
 		lbbtn.text = str(lb["short_name"])
 		UITheme.style_button(lbbtn, lb["accent"], 12)
 		lbbtn.pressed.connect(func() -> void:
@@ -704,9 +710,9 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 		lb_row.add_child(lbbtn)
 		_lightbar_buttons[lbid] = lbbtn
 
-	# Paint Grid (3 columns x 3 rows: 6 standard + 3 prestige skins)
+	# Paint Grid (2 columns on portrait, 3 columns on landscape)
 	var paint_grid := GridContainer.new()
-	paint_grid.columns = 3
+	paint_grid.columns = 2 if is_portrait_ui else 3
 	paint_grid.add_theme_constant_override("h_separation", 6)
 	paint_grid.add_theme_constant_override("v_separation", 6)
 	paint_col.add_child(paint_grid)
@@ -715,7 +721,8 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 		var pid: String = str(p["id"])
 		var pbtn := Button.new()
 		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pbtn.custom_minimum_size = Vector2(126, 42 if not touch else 58)
+		pbtn.custom_minimum_size = Vector2(0 if is_portrait_ui else 126, 48 if is_portrait_ui else (42 if not touch else 58))
+		pbtn.clip_text = is_portrait_ui
 		UITheme.style_button(pbtn, p["glow"], 11)
 		pbtn.pressed.connect(func() -> void:
 			_on_paint_clicked(pid)
@@ -739,18 +746,19 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	_garage_crew_page.visible = false
 	pages_vb.add_child(_garage_crew_page)
 
-	var crew_hdr_row := HBoxContainer.new()
-	crew_hdr_row.add_theme_constant_override("separation", 10)
+	var crew_hdr_row: BoxContainer = VBoxContainer.new() if is_portrait_ui else HBoxContainer.new()
+	crew_hdr_row.add_theme_constant_override("separation", 4 if is_portrait_ui else 10)
 	_garage_crew_page.add_child(crew_hdr_row)
 
-	var crew_hdr := _make_lbl("UNLOCKABLE PARAMEDIC CREW  (1 ACTIVE PER RUN)", bold, 15 if not touch else 19, UITheme.COL_MAGENTA)
+	var crew_hdr := _make_lbl("UNLOCKABLE PARAMEDIC CREW  (1 ACTIVE PER RUN)", bold, 14 if is_portrait_ui else (15 if not touch else 19), UITheme.COL_MAGENTA, is_portrait_ui)
 	crew_hdr_row.add_child(crew_hdr)
 
-	var crew_sp := Control.new()
-	crew_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	crew_hdr_row.add_child(crew_sp)
+	if not is_portrait_ui:
+		var crew_sp := Control.new()
+		crew_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		crew_hdr_row.add_child(crew_sp)
 
-	_garage_crew_active_lbl = _make_lbl("ACTIVE CREW: NONE", bold, 14 if not touch else 17, UITheme.COL_TEXT_DIM)
+	_garage_crew_active_lbl = _make_lbl("ACTIVE CREW: NONE", bold, 13 if is_portrait_ui else (14 if not touch else 17), UITheme.COL_TEXT_DIM)
 	crew_hdr_row.add_child(_garage_crew_active_lbl)
 
 	for c in GameState.CREW_MEMBERS:
@@ -773,21 +781,21 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 		c_title_row.add_theme_constant_override("separation", 10)
 		c_info.add_child(c_title_row)
 
-		var c_name_lbl := _make_lbl(str(c["name"]), bold, 17 if not touch else 20, UITheme.COL_TEXT)
+		var c_name_lbl := _make_lbl(str(c["name"]), bold, 14 if is_portrait_ui else (17 if not touch else 20), UITheme.COL_TEXT)
 		c_title_row.add_child(c_name_lbl)
 
-		var c_role_lbl := _make_lbl(str(c["role"]), bold, 13 if not touch else 16, c_accent)
+		var c_role_lbl := _make_lbl(str(c["role"]), bold, 12 if is_portrait_ui else (13 if not touch else 16), c_accent)
 		c_title_row.add_child(c_role_lbl)
 
-		var c_badge_lbl := _make_lbl("[%s]" % str(c["badge"]), bold, 13 if not touch else 16, UITheme.COL_AMBER)
+		var c_badge_lbl := _make_lbl("[%s]" % str(c["badge"]), bold, 12 if is_portrait_ui else (13 if not touch else 16), UITheme.COL_AMBER)
 		c_title_row.add_child(c_badge_lbl)
 
-		var c_desc_lbl := _make_lbl(str(c["desc"]), reg, 13 if not touch else 16, UITheme.COL_TEXT_DIM, true)
+		var c_desc_lbl := _make_lbl(str(c["desc"]), reg, 12 if is_portrait_ui else (13 if not touch else 16), UITheme.COL_TEXT_DIM, true)
 		c_info.add_child(c_desc_lbl)
 
 		var c_btn := Button.new()
 		c_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		c_btn.custom_minimum_size = Vector2(158, 48 if not touch else 64)
+		c_btn.custom_minimum_size = Vector2(118 if is_portrait_ui else 158, 54 if is_portrait_ui else (48 if not touch else 64))
 		UITheme.style_button(c_btn, c_accent, 14)
 		c_btn.pressed.connect(func() -> void:
 			_on_crew_clicked(cid)
@@ -807,18 +815,19 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	_garage_wards_page.visible = false
 	pages_vb.add_child(_garage_wards_page)
 
-	var wards_hdr_row := HBoxContainer.new()
-	wards_hdr_row.add_theme_constant_override("separation", 10)
+	var wards_hdr_row: BoxContainer = VBoxContainer.new() if is_portrait_ui else HBoxContainer.new()
+	wards_hdr_row.add_theme_constant_override("separation", 4 if is_portrait_ui else 10)
 	_garage_wards_page.add_child(wards_hdr_row)
 
-	var wards_hdr := _make_lbl("HOSPITAL WARD WINGS & TRAUMA UNITS", bold, 15 if not touch else 18, UITheme.COL_AMBER)
+	var wards_hdr := _make_lbl("HOSPITAL WARD WINGS & TRAUMA UNITS", bold, 14 if is_portrait_ui else (15 if not touch else 18), UITheme.COL_AMBER, is_portrait_ui)
 	wards_hdr_row.add_child(wards_hdr)
 
-	var wards_sp := Control.new()
-	wards_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	wards_hdr_row.add_child(wards_sp)
+	if not is_portrait_ui:
+		var wards_sp := Control.new()
+		wards_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wards_hdr_row.add_child(wards_sp)
 
-	_garage_wards_status_lbl = _make_lbl("TIER 0 / 5  •  PAYOUT: 1.00X", bold, 13 if not touch else 16, UITheme.COL_CYAN)
+	_garage_wards_status_lbl = _make_lbl("TIER 0 / 5  •  PAYOUT: 1.00X", bold, 13 if is_portrait_ui else (13 if not touch else 16), UITheme.COL_CYAN)
 	wards_hdr_row.add_child(_garage_wards_status_lbl)
 
 	for w in GameState.HOSPITAL_WARDS:
@@ -842,21 +851,21 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 		w_title_row.add_theme_constant_override("separation", 8)
 		w_info.add_child(w_title_row)
 
-		var w_tier_lbl := _make_lbl("TIER %d" % w_tier, bold, 13 if not touch else 16, w_accent)
+		var w_tier_lbl := _make_lbl("TIER %d" % w_tier, bold, 12 if is_portrait_ui else (13 if not touch else 16), w_accent)
 		w_title_row.add_child(w_tier_lbl)
 
-		var w_name_lbl := _make_lbl(str(w["name"]), bold, 15 if not touch else 18, UITheme.COL_TEXT)
+		var w_name_lbl := _make_lbl(str(w["name"]), bold, 14 if is_portrait_ui else (15 if not touch else 18), UITheme.COL_TEXT)
 		w_title_row.add_child(w_name_lbl)
 
-		var w_badge_lbl := _make_lbl("[%s]" % str(w["badge"]), bold, 12 if not touch else 15, UITheme.COL_AMBER)
+		var w_badge_lbl := _make_lbl("[%s]" % str(w["badge"]), bold, 12 if is_portrait_ui else (12 if not touch else 15), UITheme.COL_AMBER)
 		w_title_row.add_child(w_badge_lbl)
 
-		var w_desc_lbl := _make_lbl(str(w["desc"]), reg, 12 if not touch else 14, UITheme.COL_TEXT_DIM, true)
+		var w_desc_lbl := _make_lbl(str(w["desc"]), reg, 12 if is_portrait_ui else (12 if not touch else 14), UITheme.COL_TEXT_DIM, true)
 		w_info.add_child(w_desc_lbl)
 
 		var w_btn := Button.new()
 		w_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		w_btn.custom_minimum_size = Vector2(146, 40 if not touch else 56)
+		w_btn.custom_minimum_size = Vector2(112 if is_portrait_ui else 146, 48 if is_portrait_ui else (40 if not touch else 56))
 		UITheme.style_button(w_btn, w_accent, 12)
 		w_btn.pressed.connect(func() -> void:
 			_on_ward_clicked(wid)
@@ -875,63 +884,82 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	_garage_confirm_bar.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.28, 0.45, 0.65, 0.8), UITheme.COL_BG_CARD, 1, 10, 14, 8))
 	vb.add_child(_garage_confirm_bar)
 
-	var confirm_hb := HBoxContainer.new()
-	confirm_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	confirm_hb.add_theme_constant_override("separation", 12)
-	_garage_confirm_bar.add_child(confirm_hb)
+	var confirm_root: BoxContainer = VBoxContainer.new() if is_portrait_ui else HBoxContainer.new()
+	confirm_root.alignment = BoxContainer.ALIGNMENT_CENTER
+	confirm_root.add_theme_constant_override("separation", 6 if is_portrait_ui else 12)
+	_garage_confirm_bar.add_child(confirm_root)
 
-	_garage_pending_lbl = _make_lbl("SELECT UPGRADES OR PAINT TO STAGE CHANGES", bold, 14 if not touch else 17, UITheme.COL_TEXT_DIM, true)
+	_garage_pending_lbl = _make_lbl("SELECT UPGRADES OR PAINT TO STAGE CHANGES", bold, 13 if is_portrait_ui else (14 if not touch else 17), UITheme.COL_TEXT_DIM, true)
 	_garage_pending_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	confirm_hb.add_child(_garage_pending_lbl)
+	confirm_root.add_child(_garage_pending_lbl)
+
+	var confirm_btns_hb: BoxContainer = confirm_root
+	if is_portrait_ui:
+		confirm_btns_hb = HBoxContainer.new()
+		confirm_btns_hb.add_theme_constant_override("separation", 8)
+		confirm_root.add_child(confirm_btns_hb)
 
 	_garage_clear_btn = Button.new()
 	_garage_clear_btn.text = "CLEAR"
-	_garage_clear_btn.custom_minimum_size = Vector2(102, 42 if not touch else 60)
+	_garage_clear_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if is_portrait_ui else Control.SIZE_SHRINK_CENTER
+	_garage_clear_btn.custom_minimum_size = Vector2(0 if is_portrait_ui else 102, 46 if is_portrait_ui else (42 if not touch else 60))
 	UITheme.style_button(_garage_clear_btn, Color(0.75, 0.45, 0.55), 15)
 	_garage_clear_btn.pressed.connect(_on_clear_staged_pressed)
-	confirm_hb.add_child(_garage_clear_btn)
+	confirm_btns_hb.add_child(_garage_clear_btn)
 
 	_garage_confirm_btn = Button.new()
 	_garage_confirm_btn.text = "CONFIRM"
-	_garage_confirm_btn.custom_minimum_size = Vector2(188, 42 if not touch else 60)
+	_garage_confirm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if is_portrait_ui else Control.SIZE_SHRINK_CENTER
+	_garage_confirm_btn.custom_minimum_size = Vector2(0 if is_portrait_ui else 188, 46 if is_portrait_ui else (42 if not touch else 60))
 	UITheme.style_button(_garage_confirm_btn, UITheme.COL_GREEN, 16)
 	_garage_confirm_btn.pressed.connect(_on_confirm_staged_pressed)
-	confirm_hb.add_child(_garage_confirm_btn)
+	confirm_btns_hb.add_child(_garage_confirm_btn)
 
 	# Footer Actions
-	var footer := HBoxContainer.new()
+	var footer: BoxContainer = VBoxContainer.new() if is_portrait_ui else HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_CENTER
-	footer.add_theme_constant_override("separation", 14)
+	footer.add_theme_constant_override("separation", 6 if is_portrait_ui else 14)
 	vb.add_child(footer)
 
-	_garage_route_lbl = _make_lbl("READY FOR ROUTE 1", bold, 15 if not touch else 19, UITheme.COL_GREEN)
+	_garage_route_lbl = _make_lbl("READY FOR ROUTE 1", bold, 14 if is_portrait_ui else (15 if not touch else 19), UITheme.COL_GREEN)
+	if is_portrait_ui:
+		_garage_route_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_child(_garage_route_lbl)
 
-	var fsp := Control.new()
-	fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.add_child(fsp)
+	if not is_portrait_ui:
+		var fsp := Control.new()
+		fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		footer.add_child(fsp)
+
+	var footer_btns_hb: BoxContainer = footer
+	if is_portrait_ui:
+		footer_btns_hb = HBoxContainer.new()
+		footer_btns_hb.add_theme_constant_override("separation", 8)
+		footer.add_child(footer_btns_hb)
 
 	var back_btn := Button.new()
 	back_btn.text = "TITLE MENU"
-	back_btn.custom_minimum_size = Vector2(0, 44 if not touch else 56)
+	back_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if is_portrait_ui else Control.SIZE_SHRINK_CENTER
+	back_btn.custom_minimum_size = Vector2(0, 48 if is_portrait_ui else (44 if not touch else 56))
 	UITheme.style_button(back_btn, Color(0.55, 0.65, 0.85), 15)
 	back_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
 		_clear_staged_selections()
 		close_garage_requested.emit()
 	)
-	footer.add_child(back_btn)
+	footer_btns_hb.add_child(back_btn)
 
 	var launch_btn := Button.new()
-	launch_btn.text = "LAUNCH NEXT ROUTE"
-	launch_btn.custom_minimum_size = Vector2(0, 44 if not touch else 56)
+	launch_btn.text = "LAUNCH ROUTE" if is_portrait_ui else "LAUNCH NEXT ROUTE"
+	launch_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if is_portrait_ui else Control.SIZE_SHRINK_CENTER
+	launch_btn.custom_minimum_size = Vector2(0, 48 if is_portrait_ui else (44 if not touch else 56))
 	UITheme.style_button(launch_btn, UITheme.COL_CYAN, 17)
 	launch_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
 		_clear_staged_selections()
 		start_run_requested.emit()
 	)
-	footer.add_child(launch_btn)
+	footer_btns_hb.add_child(launch_btn)
 
 
 func _build_result_panel(bold: Font, reg: Font, touch: bool) -> void:
@@ -1175,7 +1203,7 @@ func _update_responsive_layout() -> void:
 	if _achievements_panel != null:
 		_achievements_panel.custom_minimum_size.x = minf(640.0, max_w)
 	if _garage_scroll != null:
-		var chrome_h: float = 340.0 if touch else 258.0
+		var chrome_h: float = 470.0 if is_portrait else (340.0 if touch else 258.0)
 		var safe_v: float = float(int(safe["top"]) + int(safe["bottom"]))
 		var scroll_h: float = clampf(vp_size.y - float(pad_y * 2) - safe_v - chrome_h, 220.0, 560.0 if is_portrait else 385.0)
 		_garage_scroll.custom_minimum_size.y = scroll_h
