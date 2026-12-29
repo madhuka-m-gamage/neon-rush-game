@@ -1,10 +1,18 @@
 extends Node
 
 signal state_changed
-signal night_vision_changed(enabled: bool)
 signal tilt_settings_changed
 
 const SAVE_KEY := "neon_siren_rush_save_v1"
+const SAVE_VERSION := 2
+const LEGACY_WARD_COSTS := {
+	"triage_express": 350,
+	"cyber_cardiology": 650,
+	"neuro_trauma": 1000,
+	"cryo_stasis": 1450,
+	"apex_trauma": 2000,
+}
+const HIDDEN_ACHIEVEMENTS: Array[String] = ["alley_hero", "medevac_ace", "night_stalker"]
 const MAX_UPGRADE_LEVEL := 5
 const UPGRADE_COSTS := [100, 180, 280, 420, 600]
 const TILT_SENS_PRESETS: Array[Dictionary] = [
@@ -75,109 +83,33 @@ const PAINT_JOBS: Array[Dictionary] = [
 		"name": "GOLD-PLATED INTERCEPTOR",
 		"short_name": "GOLD INTERCEPTOR",
 		"cost": 0,
-		"prestige_ward": "cyber_cardiology",
-		"prestige_tier": 2,
+		"prestige": true,
 		"tint": Color(1.42, 1.20, 0.52, 1.0),
 		"glow": Color(1.0, 0.86, 0.22, 1.0),
 		"trail": Color(1.0, 0.78, 0.14, 0.82),
-		"desc": "Prestige Tier 2 gilded chassis with solar-gold plasma trails."
+		"desc": "Legacy gilded chassis with solar-gold plasma trails."
 	},
 	{
 		"id": "holo_chrome",
 		"name": "HOLO-CHROME MEDEVAC",
 		"short_name": "HOLO-CHROME",
 		"cost": 0,
-		"prestige_ward": "cryo_stasis",
-		"prestige_tier": 4,
+		"prestige": true,
 		"tint": Color(1.22, 1.36, 1.48, 1.0),
 		"glow": Color(0.64, 0.96, 1.0, 1.0),
 		"trail": Color(0.76, 0.96, 1.0, 0.84),
-		"desc": "Prestige Tier 4 iridescent cryo-chrome alloy finish."
+		"desc": "Legacy iridescent cryo-chrome alloy finish."
 	},
 	{
 		"id": "plasma_apex",
 		"name": "PLASMA APEX",
 		"short_name": "PLASMA APEX",
 		"cost": 0,
-		"prestige_ward": "apex_trauma",
-		"prestige_tier": 5,
+		"prestige": true,
 		"tint": Color(1.45, 0.62, 1.38, 1.0),
 		"glow": Color(1.0, 0.18, 0.88, 1.0),
 		"trail": Color(1.0, 0.22, 0.92, 0.88),
-		"desc": "Prestige Tier 5 Apex Command overdrive plasma wireframe."
-	},
-]
-
-const HOSPITAL_WARDS: Array[Dictionary] = [
-	{
-		"id": "triage_express",
-		"tier": 1,
-		"name": "TRIAGE EXPRESS WING",
-		"short_name": "TRIAGE EXPRESS",
-		"cost": 350,
-		"payout_bonus": 0.15,
-		"timer_buffer": 1.5,
-		"bonus_siren": 0,
-		"prestige_skin": "",
-		"accent": Color(0.0, 0.94, 1.0, 1.0),
-		"badge": "+15% PAYOUT • +1.5s TIMER",
-		"desc": "Rapid intake bays boost all patient payouts by +15% and add +1.5s starting timer buffer.",
-	},
-	{
-		"id": "cyber_cardiology",
-		"tier": 2,
-		"name": "CYBER-CARDIOLOGY UNIT",
-		"short_name": "CYBER-CARDIO",
-		"cost": 650,
-		"payout_bonus": 0.20,
-		"timer_buffer": 1.5,
-		"bonus_siren": 0,
-		"prestige_skin": "gold_interceptor",
-		"accent": Color(1.0, 0.84, 0.24, 1.0),
-		"badge": "+20% PAYOUT • GOLD SKIN",
-		"desc": "High-tier cardiac suites (+35% total payout, +3.0s timer) & unlocks GOLD-PLATED INTERCEPTOR.",
-	},
-	{
-		"id": "neuro_trauma",
-		"tier": 3,
-		"name": "NEURO-TRAUMA BAY",
-		"short_name": "NEURO-TRAUMA",
-		"cost": 1000,
-		"payout_bonus": 0.20,
-		"timer_buffer": 1.5,
-		"bonus_siren": 1,
-		"prestige_skin": "",
-		"accent": Color(0.25, 1.0, 0.56, 1.0),
-		"badge": "+20% PAYOUT • +1 SIREN",
-		"desc": "Neural trauma wing (+55% total payout, +4.5s timer) & grants +1 starting reserve Siren Burst.",
-	},
-	{
-		"id": "cryo_stasis",
-		"tier": 4,
-		"name": "CRYO-STASIS ICU",
-		"short_name": "CRYO-STASIS ICU",
-		"cost": 1450,
-		"payout_bonus": 0.20,
-		"timer_buffer": 1.5,
-		"bonus_siren": 0,
-		"prestige_skin": "holo_chrome",
-		"accent": Color(0.64, 0.96, 1.0, 1.0),
-		"badge": "+20% PAYOUT • HOLO SKIN",
-		"desc": "Cryo-preservation ICU (+75% total payout, +6.0s timer) & unlocks HOLO-CHROME MEDEVAC.",
-	},
-	{
-		"id": "apex_trauma",
-		"tier": 5,
-		"name": "APEX TRAUMA COMMAND",
-		"short_name": "APEX COMMAND",
-		"cost": 2000,
-		"payout_bonus": 0.25,
-		"timer_buffer": 2.0,
-		"bonus_siren": 1,
-		"prestige_skin": "plasma_apex",
-		"accent": Color(1.0, 0.17, 0.84, 1.0),
-		"badge": "+25% PAYOUT • +1 SIREN • APEX SKIN",
-		"desc": "Flagship trauma hub (2.00X payout, +8.0s timer, 2 reserve Sirens) & unlocks PLASMA APEX.",
+		"desc": "Legacy overdrive plasma wireframe."
 	},
 ]
 
@@ -257,9 +189,9 @@ const ACHIEVEMENTS: Array[Dictionary] = [
 	{"id": "first_delivery", "name": "FIRST RESPONDER", "reward": 75, "desc": "Complete your first patient delivery."},
 	{"id": "siren_master", "name": "SONIC CLEARANCE", "reward": 100, "desc": "Clear 10+ cars with Siren Burst in one run."},
 	{"id": "close_shave", "name": "RAZOR WEAVE", "reward": 100, "desc": "Score 8+ near-misses in a single run."},
-	{"id": "alley_hero", "name": "ALLEY HERO", "reward": 120, "desc": "Complete a side-alley rescue."},
-	{"id": "medevac_ace", "name": "CHOPPER ESCORT", "reward": 150, "desc": "Collect a Medevac supply crate."},
-	{"id": "night_stalker", "name": "NIGHT STALKER", "reward": 100, "desc": "Deliver a patient with Night Vision active."},
+	{"id": "regular_responder", "name": "REGULAR RESPONDER", "reward": 120, "desc": "Complete 5 patient deliveries total."},
+	{"id": "clean_run", "name": "CLEAN RUN", "reward": 150, "desc": "Deliver a patient with zero impacts."},
+	{"id": "daily_duty", "name": "DAILY DUTY", "reward": 100, "desc": "Complete a Daily Dispatch challenge."},
 ]
 
 var credits: int = 0
@@ -275,38 +207,16 @@ var unlocked_paints: Array[String] = ["cyan_pulse"]
 var selected_paint: String = "cyan_pulse"
 var unlocked_crew: Array[String] = []
 var selected_crew: String = ""
-var unlocked_wards: Array[String] = []
 var selected_lightbar: String = "classic_strobe"
-var rush_hour_mode_enabled: bool = false
-var night_vision_enabled: bool = false
-var tilt_steer_enabled: bool = true
+var tilt_steer_enabled: bool = false
 var tilt_sensitivity: float = 1.0
 var player_callsign: String = "MEDIC-01"
 var unlocked_achievements: Array[String] = []
 var daily_challenge_enabled: bool = false
 var completed_daily_date: String = ""
+var hints_seen: bool = false
 var _loaded: bool = false
 var _unsub_auto_save: Callable
-
-
-func toggle_rush_hour_mode() -> bool:
-	rush_hour_mode_enabled = not rush_hour_mode_enabled
-	state_changed.emit()
-	return rush_hour_mode_enabled
-
-
-func set_night_vision(enabled: bool) -> void:
-	if night_vision_enabled == enabled:
-		return
-	night_vision_enabled = enabled
-	save_now()
-	night_vision_changed.emit(night_vision_enabled)
-	state_changed.emit()
-
-
-func toggle_night_vision() -> bool:
-	set_night_vision(not night_vision_enabled)
-	return night_vision_enabled
 
 
 func set_tilt_steer_enabled(enabled: bool) -> void:
@@ -377,7 +287,7 @@ func _finite_float(val: Variant, fallback: float, min_val: float, max_val: float
 
 func _serialize() -> Dictionary:
 	return {
-		"schemaVersion": 4,
+		"saveVersion": SAVE_VERSION,
 		"credits": credits,
 		"routeLevel": route_level,
 		"bestScore": best_score,
@@ -387,96 +297,87 @@ func _serialize() -> Dictionary:
 		"selectedPaint": selected_paint,
 		"unlockedCrew": unlocked_crew.duplicate(),
 		"selectedCrew": selected_crew,
-		"unlockedWards": unlocked_wards.duplicate(),
 		"selectedLightbar": selected_lightbar,
-		"nightVisionEnabled": night_vision_enabled,
 		"tiltSteerEnabled": tilt_steer_enabled,
 		"tiltSensitivity": tilt_sensitivity,
 		"playerCallsign": player_callsign,
 		"unlockedAchievements": unlocked_achievements.duplicate(),
 		"completedDailyDate": completed_daily_date,
+		"hintsSeen": hints_seen,
 	}
+
+
+func _apply_save(raw: Dictionary) -> bool:
+	credits = _finite_int(raw.get("credits"), 0, 0, 9999999)
+	route_level = _finite_int(raw.get("routeLevel"), 1, 1, 99)
+	best_score = _finite_int(raw.get("bestScore"), 0, 0, 99999999)
+	total_deliveries = _finite_int(raw.get("totalDeliveries"), 0, 0, 999999)
+	upgrades = {"top_speed": 0, "handling": 0, "siren_recharge": 0}
+	if raw.get("upgrades") is Dictionary:
+		var u: Dictionary = raw["upgrades"]
+		for k in upgrades.keys():
+			upgrades[k] = _finite_int(u.get(k), 0, 0, MAX_UPGRADE_LEVEL)
+
+	unlocked_paints.clear()
+	unlocked_paints.append("cyan_pulse")
+	if raw.get("unlockedPaints") is Array:
+		for item in raw["unlockedPaints"]:
+			var pid: String = str(item)
+			if _find_paint(pid).size() > 0 and not unlocked_paints.has(pid):
+				unlocked_paints.append(pid)
+	var sp: String = str(raw.get("selectedPaint", "cyan_pulse"))
+	selected_paint = sp if unlocked_paints.has(sp) else "cyan_pulse"
+
+	unlocked_crew.clear()
+	if raw.get("unlockedCrew") is Array:
+		for item in raw["unlockedCrew"]:
+			var cid: String = str(item)
+			if _find_crew(cid).size() > 0 and not unlocked_crew.has(cid):
+				unlocked_crew.append(cid)
+	var sc: String = str(raw.get("selectedCrew", ""))
+	selected_crew = sc if (sc != "" and unlocked_crew.has(sc)) else ""
+
+	var slb: String = str(raw.get("selectedLightbar", "classic_strobe"))
+	selected_lightbar = slb if _find_lightbar(slb).size() > 0 else "classic_strobe"
+
+	tilt_steer_enabled = bool(raw.get("tiltSteerEnabled", false))
+	tilt_sensitivity = _finite_float(raw.get("tiltSensitivity"), 1.0, 0.5, 2.0)
+	player_callsign = sanitize_callsign(str(raw.get("playerCallsign", "MEDIC-01")))
+	unlocked_achievements.clear()
+	if raw.get("unlockedAchievements") is Array:
+		for item in raw["unlockedAchievements"]:
+			var aid: String = str(item)
+			if not aid.is_empty() and not unlocked_achievements.has(aid):
+				unlocked_achievements.append(aid)
+	completed_daily_date = str(raw.get("completedDailyDate", ""))
+	hints_seen = bool(raw.get("hintsSeen", false))
+
+	var migrated: bool = false
+	if not raw.is_empty() and _finite_int(raw.get("saveVersion"), 1, 1, 99) < SAVE_VERSION:
+		if raw.get("unlockedWards") is Array:
+			var seen_ids: Dictionary = {}
+			for item in raw["unlockedWards"]:
+				var wid: String = str(item)
+				if LEGACY_WARD_COSTS.has(wid) and not seen_ids.has(wid):
+					seen_ids[wid] = true
+					credits += int(LEGACY_WARD_COSTS[wid])
+		tilt_steer_enabled = false
+		migrated = true
+	return migrated
 
 
 func _load_save() -> void:
 	var res: Dictionary = await PillowfortStorage.get_value(SAVE_KEY, null)
 	if not is_inside_tree():
 		return
+	var migrated: bool = false
 	if res.get("ok", false) and res.get("data") is Dictionary:
-		var raw: Dictionary = res["data"]
-		credits = _finite_int(raw.get("credits"), 0, 0, 9999999)
-		route_level = _finite_int(raw.get("routeLevel"), 1, 1, 99)
-		best_score = _finite_int(raw.get("bestScore"), 0, 0, 99999999)
-		total_deliveries = _finite_int(raw.get("totalDeliveries"), 0, 0, 999999)
-		if raw.get("upgrades") is Dictionary:
-			var u: Dictionary = raw["upgrades"]
-			for k in upgrades.keys():
-				upgrades[k] = _finite_int(u.get(k), 0, 0, MAX_UPGRADE_LEVEL)
-		if raw.get("unlockedWards") is Array:
-			var warr: Array = raw["unlockedWards"]
-			unlocked_wards.clear()
-			for item in warr:
-				var wid: String = str(item)
-				if _find_ward(wid).size() > 0 and not unlocked_wards.has(wid):
-					unlocked_wards.append(wid)
-		if raw.get("unlockedPaints") is Array:
-			var arr: Array = raw["unlockedPaints"]
-			unlocked_paints.clear()
-			for item in arr:
-				var pid: String = str(item)
-				if _find_paint(pid).size() > 0 and not unlocked_paints.has(pid):
-					unlocked_paints.append(pid)
-			if not unlocked_paints.has("cyan_pulse"):
-				unlocked_paints.insert(0, "cyan_pulse")
-		_sync_prestige_paints()
-		var sp: String = str(raw.get("selectedPaint", "cyan_pulse"))
-		if unlocked_paints.has(sp):
-			selected_paint = sp
-		else:
-			selected_paint = "cyan_pulse"
-
-		if raw.get("unlockedCrew") is Array:
-			var carr: Array = raw["unlockedCrew"]
-			unlocked_crew.clear()
-			for item in carr:
-				var cid: String = str(item)
-				if _find_crew(cid).size() > 0 and not unlocked_crew.has(cid):
-					unlocked_crew.append(cid)
-		var sc: String = str(raw.get("selectedCrew", ""))
-		if sc != "" and unlocked_crew.has(sc):
-			selected_crew = sc
-		else:
-			selected_crew = ""
-
-		var slb: String = str(raw.get("selectedLightbar", "classic_strobe"))
-		if _find_lightbar(slb).size() > 0:
-			selected_lightbar = slb
-		else:
-			selected_lightbar = "classic_strobe"
-
-		night_vision_enabled = bool(raw.get("nightVisionEnabled", false))
-		tilt_steer_enabled = bool(raw.get("tiltSteerEnabled", true))
-		tilt_sensitivity = _finite_float(raw.get("tiltSensitivity"), 1.0, 0.5, 2.0)
-		player_callsign = sanitize_callsign(str(raw.get("playerCallsign", "MEDIC-01")))
-		if raw.get("unlockedAchievements") is Array:
-			unlocked_achievements.clear()
-			for item in raw["unlockedAchievements"]:
-				var aid: String = str(item)
-				if not aid.is_empty() and not unlocked_achievements.has(aid):
-					unlocked_achievements.append(aid)
-		completed_daily_date = str(raw.get("completedDailyDate", ""))
+		migrated = _apply_save(res["data"])
 	_loaded = true
-	night_vision_changed.emit(night_vision_enabled)
+	if migrated:
+		save_now()
 	tilt_settings_changed.emit()
 	state_changed.emit()
-
-
-func _sync_prestige_paints() -> void:
-	for w in HOSPITAL_WARDS:
-		var wid: String = str(w.get("id", ""))
-		var pskin: String = str(w.get("prestige_skin", ""))
-		if pskin != "" and unlocked_wards.has(wid) and not unlocked_paints.has(pskin):
-			unlocked_paints.append(pskin)
 
 
 func save_now() -> void:
@@ -497,13 +398,6 @@ func _find_crew(crew_id: String) -> Dictionary:
 	return {}
 
 
-func _find_ward(ward_id: String) -> Dictionary:
-	for w in HOSPITAL_WARDS:
-		if str(w.get("id", "")) == ward_id:
-			return w
-	return {}
-
-
 func _find_lightbar(style_id: String) -> Dictionary:
 	for lb in LIGHTBAR_STYLES:
 		if str(lb.get("id", "")) == style_id:
@@ -517,15 +411,16 @@ func get_paint_data(paint_id: String) -> Dictionary:
 
 func is_paint_prestige(paint_id: String) -> bool:
 	var p: Dictionary = _find_paint(paint_id)
-	return str(p.get("prestige_ward", "")) != ""
+	return bool(p.get("prestige", false))
 
 
-func is_paint_ward_unlocked(paint_id: String) -> bool:
+func is_paint_purchasable(paint_id: String) -> bool:
 	var p: Dictionary = _find_paint(paint_id)
-	var req_ward: String = str(p.get("prestige_ward", ""))
-	if req_ward == "":
-		return true
-	return unlocked_wards.has(req_ward)
+	if p.is_empty():
+		return false
+	if unlocked_paints.has(paint_id):
+		return false
+	return not bool(p.get("prestige", false))
 
 
 func get_selected_paint_data() -> Dictionary:
@@ -545,75 +440,8 @@ func get_selected_crew_data() -> Dictionary:
 	return _find_crew(selected_crew)
 
 
-func get_ward_data(ward_id: String) -> Dictionary:
-	return _find_ward(ward_id)
-
-
-func is_ward_unlocked(ward_id: String) -> bool:
-	return unlocked_wards.has(ward_id)
-
-
-func get_unlocked_ward_tier() -> int:
-	var highest: int = 0
-	for w in HOSPITAL_WARDS:
-		var wid: String = str(w.get("id", ""))
-		if unlocked_wards.has(wid):
-			highest = maxi(highest, int(w.get("tier", 0)))
-	return highest
-
-
-func get_highest_unlocked_ward() -> Dictionary:
-	var best: Dictionary = {}
-	var best_tier: int = 0
-	for w in HOSPITAL_WARDS:
-		var wid: String = str(w.get("id", ""))
-		var t: int = int(w.get("tier", 0))
-		if unlocked_wards.has(wid) and t > best_tier:
-			best_tier = t
-			best = w
-	return best
-
-
-func is_ward_prereq_met(ward_id: String, staged_ward_ids: Array[String] = []) -> bool:
-	var w: Dictionary = _find_ward(ward_id)
-	if w.is_empty():
-		return false
-	var tier: int = int(w.get("tier", 1))
-	if tier <= 1:
-		return true
-	for prev in HOSPITAL_WARDS:
-		if int(prev.get("tier", 0)) == tier - 1:
-			var prev_id: String = str(prev.get("id", ""))
-			return unlocked_wards.has(prev_id) or staged_ward_ids.has(prev_id)
-	return false
-
-
-func get_ward_payout_multiplier() -> float:
-	var mult: float = 1.0
-	for w in HOSPITAL_WARDS:
-		if unlocked_wards.has(str(w.get("id", ""))):
-			mult += float(w.get("payout_bonus", 0.0))
-	return mult
-
-
 func get_total_payout_multiplier() -> float:
-	return get_ward_payout_multiplier() * get_credit_multiplier()
-
-
-func get_prestige_timer_buffer() -> float:
-	var total_sec: float = 0.0
-	for w in HOSPITAL_WARDS:
-		if unlocked_wards.has(str(w.get("id", ""))):
-			total_sec += float(w.get("timer_buffer", 0.0))
-	return total_sec
-
-
-func get_starting_bonus_siren_charges() -> int:
-	var total_charges: int = 0
-	for w in HOSPITAL_WARDS:
-		if unlocked_wards.has(str(w.get("id", ""))):
-			total_charges += int(w.get("bonus_siren", 0))
-	return total_charges
+	return get_credit_multiplier()
 
 
 func get_lightbar_data(style_id: String = "") -> Dictionary:
@@ -714,77 +542,6 @@ func select_or_buy_paint(paint_id: String) -> bool:
 	credits -= cost
 	unlocked_paints.append(paint_id)
 	selected_paint = paint_id
-	save_now()
-	state_changed.emit()
-	return true
-
-
-func commit_garage_purchases(staged_upgrades: Dictionary, staged_paint_id: String, staged_crew_id: String = "", staged_ward_ids: Array[String] = []) -> bool:
-	var total_cost: int = 0
-	var valid_upgrade_keys: Array[String] = []
-	for key in upgrades.keys():
-		if bool(staged_upgrades.get(key, false)):
-			var cost: int = get_upgrade_cost(key)
-			if cost < 0:
-				return false
-			total_cost += cost
-			valid_upgrade_keys.append(key)
-
-	var apply_paint: bool = false
-	if staged_paint_id != "":
-		var p: Dictionary = _find_paint(staged_paint_id)
-		if p.is_empty():
-			return false
-		if is_paint_prestige(staged_paint_id) and not unlocked_paints.has(staged_paint_id):
-			return false
-		apply_paint = true
-		if not unlocked_paints.has(staged_paint_id):
-			total_cost += int(p.get("cost", 0))
-
-	var apply_crew: bool = false
-	if staged_crew_id != "":
-		var c: Dictionary = _find_crew(staged_crew_id)
-		if c.is_empty():
-			return false
-		apply_crew = true
-		if not unlocked_crew.has(staged_crew_id):
-			total_cost += int(c.get("cost", 0))
-
-	var valid_wards: Array[String] = []
-	if not staged_ward_ids.is_empty():
-		# Process in tier order so sequential tier unlocking validates cleanly
-		for w in HOSPITAL_WARDS:
-			var wid: String = str(w.get("id", ""))
-			if staged_ward_ids.has(wid) and not unlocked_wards.has(wid):
-				if not is_ward_prereq_met(wid, valid_wards):
-					return false
-				valid_wards.append(wid)
-				total_cost += int(w.get("cost", 0))
-
-	if valid_upgrade_keys.is_empty() and not apply_paint and not apply_crew and valid_wards.is_empty():
-		return false
-	if credits < total_cost:
-		return false
-
-	credits -= total_cost
-	for key in valid_upgrade_keys:
-		upgrades[key] = get_upgrade_level(key) + 1
-
-	if apply_paint:
-		if not unlocked_paints.has(staged_paint_id):
-			unlocked_paints.append(staged_paint_id)
-		selected_paint = staged_paint_id
-
-	if apply_crew:
-		if not unlocked_crew.has(staged_crew_id):
-			unlocked_crew.append(staged_crew_id)
-		selected_crew = staged_crew_id
-
-	for wid in valid_wards:
-		if not unlocked_wards.has(wid):
-			unlocked_wards.append(wid)
-	_sync_prestige_paints()
-
 	save_now()
 	state_changed.emit()
 	return true
@@ -903,22 +660,31 @@ func mark_daily_completed() -> int:
 	return 250
 
 
-func evaluate_run_achievements(victory: bool, siren_clears: int, near_misses: int, alley_rescues: int, medevac_crates: int, nvg_on: bool) -> Array[String]:
+func get_visible_achievement_count() -> int:
+	var count: int = 0
+	for ach in ACHIEVEMENTS:
+		var aid: String = str(ach.get("id", ""))
+		if unlocked_achievements.has(aid) and not HIDDEN_ACHIEVEMENTS.has(aid):
+			count += 1
+	return count
+
+
+func evaluate_run_achievements(victory: bool, siren_clears: int, near_misses: int, impacts: int, is_daily: bool) -> Array[String]:
 	var newly_unlocked: Array[String] = []
 	var checks: Dictionary = {
 		"first_delivery": victory,
 		"siren_master": siren_clears >= 10,
 		"close_shave": near_misses >= 8,
-		"alley_hero": alley_rescues >= 1,
-		"medevac_ace": medevac_crates >= 1,
-		"night_stalker": victory and nvg_on,
+		"regular_responder": total_deliveries >= 5,
+		"clean_run": victory and impacts == 0,
+		"daily_duty": victory and is_daily,
 	}
 	for ach in ACHIEVEMENTS:
 		var aid: String = str(ach.get("id", ""))
 		if bool(checks.get(aid, false)) and not unlocked_achievements.has(aid):
 			unlocked_achievements.append(aid)
 			credits += int(ach.get("reward", 0))
-			newly_unlocked.append(str(ach.get("name", aid)))
+			newly_unlocked.append(aid)
 	if not newly_unlocked.is_empty():
 		save_now()
 		state_changed.emit()
