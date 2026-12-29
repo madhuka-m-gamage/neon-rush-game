@@ -2,8 +2,6 @@ extends Area2D
 
 signal siren_burst_triggered(origin: Vector2, radius: float)
 signal hit_obstacle(is_roadwork: bool)
-signal hit_cones
-signal oil_slick_entered
 
 @export var min_x: float = -182.0
 @export var max_x: float = 182.0
@@ -186,26 +184,6 @@ func apply_collision_impact(is_roadwork: bool) -> bool:
 	AudioManager.play_sfx("crash", -1.0, randf_range(0.92, 1.08))
 	hit_obstacle.emit(is_roadwork)
 	return true
-
-
-func apply_cone_impact() -> bool:
-	if invuln_timer > 0.0:
-		return false
-	invuln_timer = 0.72
-	AudioManager.play_sfx("cone_hit", -2.5, randf_range(0.92, 1.12))
-	hit_cones.emit()
-	return true
-
-
-func apply_oil_slip(duration: float = 1.45) -> void:
-	var was_slipping: bool = slip_timer > 0.15
-	slip_timer = maxf(slip_timer, duration)
-	var dir: float = 1.0 if lateral_velocity > 20.0 else (-1.0 if lateral_velocity < -20.0 else (-1.0 if randf() < 0.5 else 1.0))
-	_slip_drift_vx = dir * randf_range(185.0, 245.0)
-	_slip_wobble_phase = 0.0
-	if not was_slipping:
-		AudioManager.play_sfx("oil_slip", -4.5, randf_range(0.94, 1.08))
-		oil_slick_entered.emit()
 
 
 func update_ambulance(delta: float, forward_speed: float) -> void:
@@ -426,11 +404,6 @@ func _draw() -> void:
 		if active_shields >= 2:
 			draw_arc(Vector2.ZERO, 62.0, _beacon_angle, _beacon_angle + PI * 0.7, 18, Color(0.45, 1.0, 1.0, 0.55), 2.0)
 			draw_arc(Vector2.ZERO, 62.0, _beacon_angle + PI, _beacon_angle + PI * 1.7, 18, Color(0.45, 1.0, 1.0, 0.55), 2.0)
-
-	# Hydroplane oil-slip warning ring around chassis
-	if slip_timer > 0.0 and not _autopilot:
-		var s_alpha: float = clampf(slip_timer / 1.45, 0.0, 1.0) * 0.55
-		draw_arc(Vector2.ZERO, 48.0, 0.0, TAU, 32, Color(0.88, 0.24, 1.0, s_alpha), 2.5)
 
 	# Forward glowing headlight beams
 	var beam_col := Color(_glow_color.r, _glow_color.g, _glow_color.b, 0.14 + siren_ratio * 0.08)

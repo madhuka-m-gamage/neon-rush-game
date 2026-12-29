@@ -325,25 +325,11 @@ func _build_title_panel(bold: Font, reg: Font, touch: bool) -> void:
 	vb.add_child(mod_row)
 
 	_title_rush_btn = Button.new()
-	_title_rush_btn.text = "RUSH HOUR: AUTO"
-	_title_rush_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_rush_btn.custom_minimum_size = Vector2(0, 44 if not touch else 64)
-	UITheme.style_button(_title_rush_btn, UITheme.COL_CYAN, 14 if not touch else 17)
-	_title_rush_btn.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", -4.0)
-		GameState.toggle_rush_hour_mode()
-	)
+	_title_rush_btn.visible = false
 	mod_row.add_child(_title_rush_btn)
 
 	_title_nvg_btn = Button.new()
-	_title_nvg_btn.text = "NVG: OFF [N]"
-	_title_nvg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_nvg_btn.custom_minimum_size = Vector2(0, 44 if not touch else 64)
-	UITheme.style_button(_title_nvg_btn, Color(0.42, 0.72, 0.62), 14 if not touch else 17)
-	_title_nvg_btn.pressed.connect(func() -> void:
-		var on: bool = GameState.toggle_night_vision()
-		AudioManager.play_sfx("nvg_on" if on else "nvg_off", -4.0)
-	)
+	_title_nvg_btn.visible = false
 	mod_row.add_child(_title_nvg_btn)
 
 	_title_tilt_btn = Button.new()
@@ -1092,15 +1078,7 @@ func _build_pause_panel(bold: Font, reg: Font, touch: bool) -> void:
 	toggle_row.add_child(_pause_mute_btn)
 
 	_pause_nvg_btn = Button.new()
-	_pause_nvg_btn.text = "NVG: OFF"
-	_pause_nvg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pause_nvg_btn.custom_minimum_size = Vector2(0, 42 if not touch else 64)
-	UITheme.style_button(_pause_nvg_btn, Color(0.42, 0.72, 0.62), 15)
-	_pause_nvg_btn.pressed.connect(func() -> void:
-		var on: bool = GameState.toggle_night_vision()
-		AudioManager.play_sfx("nvg_on" if on else "nvg_off", -4.0)
-		_refresh_pause_toggles()
-	)
+	_pause_nvg_btn.visible = false
 	toggle_row.add_child(_pause_nvg_btn)
 
 	var tilt_row := HBoxContainer.new()
@@ -1184,9 +1162,7 @@ func _refresh_pause_toggles() -> void:
 		_pause_mute_btn.text = "AUDIO: OFF" if AudioManager.muted else "AUDIO: ON"
 		UITheme.style_button(_pause_mute_btn, Color(0.45, 0.50, 0.62) if AudioManager.muted else UITheme.COL_CYAN, 15)
 	if _pause_nvg_btn != null:
-		var on: bool = GameState.night_vision_enabled
-		_pause_nvg_btn.text = "NVG: ON" if on else "NVG: OFF"
-		UITheme.style_button(_pause_nvg_btn, UITheme.COL_GREEN if on else Color(0.42, 0.72, 0.62), 15)
+		_pause_nvg_btn.visible = false
 	if _pause_tilt_btn != null:
 		var tilt_on: bool = GameState.tilt_steer_enabled
 		_pause_tilt_btn.text = "TILT STEER: ON" if tilt_on else "TILT STEER: OFF"
@@ -1491,11 +1467,8 @@ func _on_clear_staged_pressed() -> void:
 
 
 func _on_confirm_staged_pressed() -> void:
-	if GameState.commit_garage_purchases(_staged_upgrades, _staged_paint_id, _staged_crew_id, _staged_ward_ids):
-		_clear_staged_selections()
-		AudioManager.play_sfx("upgrade", -3.0)
-		paint_or_upgrade_changed.emit()
-		_refresh_dynamic_labels()
+	_clear_staged_selections()
+	_refresh_dynamic_labels()
 
 
 func _set_hovered_upgrade(key: String) -> void:

@@ -16,6 +16,8 @@ func _initialize() -> void:
 	if gs != null:
 		test_refund_once(gs)
 		test_new_achievements(gs)
+		test_daily_route_stable(gs)
+	test_no_removed_refs()
 	if _fails == 0:
 		print("SELF_CHECK OK")
 	quit(_fails)
@@ -46,3 +48,37 @@ func test_new_achievements(gs) -> void:
 	var got: Array[String] = gs.evaluate_run_achievements(true, 0, 0, 0, true)
 	_check(got.has("clean_run"), "expected clean_run unlocked")
 	_check(got.has("daily_duty"), "expected daily_duty unlocked")
+
+
+func test_daily_route_stable(gs) -> void:
+	var a: Dictionary = gs.get_daily_route_config()
+	var b: Dictionary = gs.get_daily_route_config()
+	_check(a == b, "daily route config should be deterministic")
+	_check(int(a.get("base_reward", 0)) == 250, "daily base reward should be 250")
+
+
+func test_no_removed_refs() -> void:
+	var banned: Array[String] = ["medevac", "rescue_alley", "oil_slick", "construction_cones", "night_vision"]
+	var word_re := RegEx.new()
+	word_re.compile("\\bward(s)?\\b")
+	var dir := DirAccess.open("res://scripts")
+	_check(dir != null, "could not open res://scripts")
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var fname: String = dir.get_next()
+	while fname != "":
+		if not dir.current_is_dir() and fname.ends_with(".gd"):
+			var f := FileAccess.open("res://scripts/" + fname, FileAccess.READ)
+			if f != null:
+				var text: String = f.get_as_text().to_lower()
+				if fname == "game_state.gd":
+					continue
+				for word in banned:
+					if text.contains(word):
+						_check(false, "%s contains banned ref '%s'" % [fname, word])
+				if word_re.search(text) != null:
+					_check(false, "%s contains banned word 'ward'" % fname)
+		fname = dir.get_next()
+	dir.list_dir_end()
+
