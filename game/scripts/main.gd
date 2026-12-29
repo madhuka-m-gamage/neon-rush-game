@@ -87,6 +87,9 @@ var _radio_chatter_timer: float = 2.5
 
 
 func _ready() -> void:
+	var win_sz: Vector2i = DisplayServer.window_get_size()
+	if (OS.has_feature("android") or OS.has_feature("ios")) and win_sz.x < win_sz.y:
+		get_window().content_scale_size = Vector2i(720, 1280)
 	camera.ignore_rotation = false
 	_tilt_controller = TiltController.new()
 	_tilt_controller.name = "TiltController"
@@ -136,7 +139,7 @@ func _update_camera_framing() -> void:
 	# Zoom out for extended forward road visibility while keeping the 4-lane highway clear on all aspect ratios
 	var aspect: float = vp_size.x / vp_size.y
 	if aspect < 0.85:
-		var target_zoom: float = clampf(vp_size.x / 920.0, 0.65, 1.32)
+		var target_zoom: float = clampf(vp_size.x / 540.0, 0.85, 1.55)
 		camera.zoom = Vector2(target_zoom, target_zoom)
 	else:
 		var z: float = clampf(landscape_camera_zoom, 0.45, 1.0)
@@ -149,7 +152,8 @@ func _update_camera_framing() -> void:
 	_visible_bottom_y = vis_h * 0.5
 
 	# Bottom center is completely clear of HUD modules; keep a light bottom edge margin for maximum forward visibility
-	var bottom_hud_px: float = 40.0
+	var safe: Dictionary = UITheme.get_safe_insets(vp_size)
+	var bottom_hud_px: float = (130.0 if aspect < 0.85 else 40.0) + float(safe["bottom"])
 	var max_amb_y: float = _visible_bottom_y - (bottom_hud_px / camera.zoom.y) - 56.0
 	var amb_y: float = clampf(vis_h * 0.34, 160.0, maxf(160.0, max_amb_y))
 	ambulance.position.y = amb_y

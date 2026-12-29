@@ -295,16 +295,30 @@ func _update_responsive_hud() -> void:
 		return
 	var touch: bool = UITheme.is_touch_device()
 	var is_portrait: bool = vp_size.x < vp_size.y
+	var safe: Dictionary = UITheme.get_safe_insets(vp_size)
 	var pad_x: int = 12 if is_portrait else 16
 	var pad_y: int = 18 if is_portrait else 14
-	_root_margin.add_theme_constant_override("margin_left", pad_x)
-	_root_margin.add_theme_constant_override("margin_right", pad_x)
-	_root_margin.add_theme_constant_override("margin_top", pad_y)
-	_root_margin.add_theme_constant_override("margin_bottom", pad_y)
+	_root_margin.add_theme_constant_override("margin_left", pad_x + int(safe["left"]))
+	_root_margin.add_theme_constant_override("margin_right", pad_x + int(safe["right"]))
+	_root_margin.add_theme_constant_override("margin_top", pad_y + int(safe["top"]))
+	_root_margin.add_theme_constant_override("margin_bottom", pad_y + int(safe["bottom"]))
 
-	var max_side_w: float = clampf(vp_size.x * 0.22, 196.0, 264.0 if touch else 248.0)
-	var left_w: float = max_side_w
-	var right_w: float = clampf(vp_size.x * 0.205, 186.0, 240.0 if touch else 222.0)
+	var left_w: float
+	var right_w: float
+	if is_portrait:
+		left_w = clampf(vp_size.x * 0.43, 148.0, 290.0)
+		right_w = clampf(vp_size.x * 0.43, 148.0, 290.0)
+		if _nvg_btn != null:
+			_nvg_btn.custom_minimum_size = Vector2(56, 56)
+		if _pause_btn != null:
+			_pause_btn.custom_minimum_size = Vector2(56, 56)
+	else:
+		left_w = clampf(vp_size.x * 0.22, 196.0, 264.0 if touch else 248.0)
+		right_w = clampf(vp_size.x * 0.205, 186.0, 240.0 if touch else 222.0)
+		if _nvg_btn != null:
+			_nvg_btn.custom_minimum_size = Vector2(82, 82) if touch else Vector2(74, 32)
+		if _pause_btn != null:
+			_pause_btn.custom_minimum_size = Vector2(82, 82) if touch else Vector2(40, 32)
 	_left_col.custom_minimum_size.x = left_w
 	_right_col.custom_minimum_size.x = right_w
 	if _dashboard != null:

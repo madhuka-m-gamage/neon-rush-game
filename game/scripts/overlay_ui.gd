@@ -361,7 +361,7 @@ func _build_title_panel(bold: Font, reg: Font, touch: bool) -> void:
 	var start_btn := Button.new()
 	start_btn.text = "LAUNCH ROUTE"
 	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	start_btn.custom_minimum_size = Vector2(210, 54 if not touch else 76)
+	start_btn.custom_minimum_size = Vector2(0, 54 if not touch else 60)
 	UITheme.style_button(start_btn, UITheme.COL_CYAN, 22)
 	start_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -372,7 +372,7 @@ func _build_title_panel(bold: Font, reg: Font, touch: bool) -> void:
 	var garage_btn := Button.new()
 	garage_btn.text = "HOSPITAL GARAGE"
 	garage_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	garage_btn.custom_minimum_size = Vector2(210, 54 if not touch else 76)
+	garage_btn.custom_minimum_size = Vector2(0, 54 if not touch else 60)
 	UITheme.style_button(garage_btn, UITheme.COL_MAGENTA, 20)
 	garage_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -451,7 +451,7 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	_garage_tab_parts_btn = Button.new()
 	_garage_tab_parts_btn.text = "PARTS & PAINT"
 	_garage_tab_parts_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if touch else Control.SIZE_SHRINK_CENTER
-	_garage_tab_parts_btn.custom_minimum_size = Vector2(138, 36 if not touch else 64)
+	_garage_tab_parts_btn.custom_minimum_size = Vector2(0, 36 if not touch else 54)
 	UITheme.style_button(_garage_tab_parts_btn, UITheme.COL_CYAN, 13)
 	_garage_tab_parts_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -462,7 +462,7 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	_garage_tab_crew_btn = Button.new()
 	_garage_tab_crew_btn.text = "PARAMEDIC CREW"
 	_garage_tab_crew_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if touch else Control.SIZE_SHRINK_CENTER
-	_garage_tab_crew_btn.custom_minimum_size = Vector2(156, 36 if not touch else 64)
+	_garage_tab_crew_btn.custom_minimum_size = Vector2(0, 36 if not touch else 54)
 	UITheme.style_button(_garage_tab_crew_btn, UITheme.COL_MAGENTA, 13)
 	_garage_tab_crew_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -473,7 +473,7 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 	_garage_tab_wards_btn = Button.new()
 	_garage_tab_wards_btn.text = "HOSPITAL WARDS"
 	_garage_tab_wards_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if touch else Control.SIZE_SHRINK_CENTER
-	_garage_tab_wards_btn.custom_minimum_size = Vector2(168, 36 if not touch else 64)
+	_garage_tab_wards_btn.custom_minimum_size = Vector2(0, 36 if not touch else 54)
 	UITheme.style_button(_garage_tab_wards_btn, UITheme.COL_AMBER, 13)
 	_garage_tab_wards_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -913,7 +913,7 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 
 	var back_btn := Button.new()
 	back_btn.text = "TITLE MENU"
-	back_btn.custom_minimum_size = Vector2(148, 44 if not touch else 62)
+	back_btn.custom_minimum_size = Vector2(0, 44 if not touch else 56)
 	UITheme.style_button(back_btn, Color(0.55, 0.65, 0.85), 15)
 	back_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -924,7 +924,7 @@ func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
 
 	var launch_btn := Button.new()
 	launch_btn.text = "LAUNCH NEXT ROUTE"
-	launch_btn.custom_minimum_size = Vector2(220, 44 if not touch else 62)
+	launch_btn.custom_minimum_size = Vector2(0, 44 if not touch else 56)
 	UITheme.style_button(launch_btn, UITheme.COL_CYAN, 17)
 	launch_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
@@ -1150,14 +1150,15 @@ func _update_responsive_layout() -> void:
 		return
 	var touch: bool = UITheme.is_touch_device()
 	var is_portrait: bool = vp_size.x < vp_size.y
+	var safe: Dictionary = UITheme.get_safe_insets(vp_size)
 	var pad_x: int = 14 if is_portrait else 20
 	var pad_y: int = 16 if is_portrait else 14
-	_root_margin.add_theme_constant_override("margin_left", pad_x)
-	_root_margin.add_theme_constant_override("margin_right", pad_x)
-	_root_margin.add_theme_constant_override("margin_top", pad_y)
-	_root_margin.add_theme_constant_override("margin_bottom", pad_y)
+	_root_margin.add_theme_constant_override("margin_left", pad_x + int(safe["left"]))
+	_root_margin.add_theme_constant_override("margin_right", pad_x + int(safe["right"]))
+	_root_margin.add_theme_constant_override("margin_top", pad_y + int(safe["top"]))
+	_root_margin.add_theme_constant_override("margin_bottom", pad_y + int(safe["bottom"]))
 
-	var max_w: float = maxf(360.0, vp_size.x - float(pad_x * 2) - 8.0)
+	var max_w: float = maxf(320.0, vp_size.x - float(pad_x * 2 + int(safe["left"]) + int(safe["right"])) - 8.0)
 	if _title_panel != null:
 		var target_title_w: float = 920.0 if is_portrait else (640.0 if touch else 580.0)
 		_title_panel.custom_minimum_size.x = minf(target_title_w, max_w)
@@ -1169,9 +1170,14 @@ func _update_responsive_layout() -> void:
 		_pause_panel.custom_minimum_size.x = minf(target_pause_w, max_w)
 	if _garage_panel != null:
 		_garage_panel.custom_minimum_size.x = minf(980.0 if is_portrait else 960.0, max_w)
+	if _leaderboard_panel != null:
+		_leaderboard_panel.custom_minimum_size.x = minf(640.0, max_w)
+	if _achievements_panel != null:
+		_achievements_panel.custom_minimum_size.x = minf(640.0, max_w)
 	if _garage_scroll != null:
 		var chrome_h: float = 340.0 if touch else 258.0
-		var scroll_h: float = clampf(vp_size.y - float(pad_y * 2) - chrome_h, 240.0, 560.0 if is_portrait else 385.0)
+		var safe_v: float = float(int(safe["top"]) + int(safe["bottom"]))
+		var scroll_h: float = clampf(vp_size.y - float(pad_y * 2) - safe_v - chrome_h, 220.0, 560.0 if is_portrait else 385.0)
 		_garage_scroll.custom_minimum_size.y = scroll_h
 
 

@@ -50,6 +50,23 @@ static func is_touch_device() -> bool:
 	return DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")
 
 
+static func get_safe_insets(vp_size: Vector2) -> Dictionary:
+	var out := {"left": 0, "right": 0, "top": 0, "bottom": 0}
+	if not (OS.has_feature("android") or OS.has_feature("ios")):
+		return out
+	var screen_sz: Vector2i = DisplayServer.screen_get_size()
+	var safe: Rect2i = DisplayServer.get_display_safe_area()
+	if screen_sz.x <= 0 or screen_sz.y <= 0 or safe.size.x <= 0 or safe.size.y <= 0:
+		return out
+	var sx: float = vp_size.x / float(screen_sz.x)
+	var sy: float = vp_size.y / float(screen_sz.y)
+	out["left"] = maxi(0, int(ceilf(float(safe.position.x) * sx)))
+	out["top"] = maxi(0, int(ceilf(float(safe.position.y) * sy)))
+	out["right"] = maxi(0, int(ceilf(float(screen_sz.x - (safe.position.x + safe.size.x)) * sx)))
+	out["bottom"] = maxi(0, int(ceilf(float(screen_sz.y - (safe.position.y + safe.size.y)) * sy)))
+	return out
+
+
 static func make_panel_style(border_color: Color = COL_CYAN, bg_color: Color = COL_BG_PANEL, border_w: int = 2, radius: int = 10, pad_x: int = 18, pad_y: int = 14) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg_color
@@ -84,7 +101,7 @@ static func make_button_style(accent: Color, fill_alpha: float = 0.22, border_w:
 
 static func style_button(btn: Button, accent: Color = COL_CYAN, font_size: int = 20) -> void:
 	btn.add_theme_font_override("font", get_bold_font())
-	var final_size: int = maxi(font_size, 24) if is_touch_device() else font_size
+	var final_size: int = maxi(font_size, 18) if is_touch_device() else font_size
 	btn.add_theme_font_size_override("font_size", final_size)
 	btn.add_theme_color_override("font_color", COL_TEXT)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -96,7 +113,7 @@ static func style_button(btn: Button, accent: Color = COL_CYAN, font_size: int =
 	btn.add_theme_stylebox_override("disabled", make_button_style(Color(0.32, 0.36, 0.48, 0.7), 0.12, 1))
 	btn.add_theme_stylebox_override("focus", make_button_style(accent.lightened(0.25), 0.3, 2))
 	if is_touch_device():
-		btn.custom_minimum_size.y = maxf(btn.custom_minimum_size.y, 64.0)
+		btn.custom_minimum_size.y = maxf(btn.custom_minimum_size.y, 54.0)
 
 
 static func get_theme() -> Theme:
