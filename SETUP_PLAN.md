@@ -1,19 +1,12 @@
-# Neon Siren Rush — Setup & CI/CD Plan
+# Neon Siren Rush — Setup & CI/CD Plan (Complete)
 
-## What Is Already Complete
-- **Milestone 1:** Clean Godot 4.5.2 project in `game/`, cross-platform save persistence (`PillowfortStorage` + Web `localStorage` + Desktop/Mobile `user://`), Git initialized on `staging-antigravity`.
-- **Milestone 2:** Godot 4.5.2-stable + export templates installed locally, cross-platform `game/export_presets.cfg`, GitHub Actions workflow in `.github/workflows/export-web.yml`.
-- **Milestone 3A:** Web bridge guards, PWA (`index.manifest.json` + `index.service.worker.js`), live at `https://neon-siren-rush.vercel.app`.
-- **Milestone 3C (Desktop):** Linux (`builds/linux/neon-siren-rush.x86_64`) and Windows (`builds/windows/neon-siren-rush.exe`) release exports verified.
-- **Milestone 3D:** Global Online Leaderboard serverless API (`api/leaderboard.js`), offline-safe `LeaderboardClient` autoload, and `GLOBAL TOP 10` UI panel.
-
-## Owner Next Steps (GitHub Repo & Optional Secrets)
-1. **Create & Link GitHub Repo** (`madhuka-m-gamage/neon-rush-game`, public):
-   ```bash
-   git remote add origin https://github.com/madhuka-m-gamage/neon-rush-game.git
-   git push -u origin staging-antigravity
-   ```
-2. **Optional GitHub Actions Auto-Deploy Secret:**
-   - Add `VERCEL_TOKEN` in GitHub Repo Settings → Secrets and variables → Actions so `.github/workflows/export-web.yml` automatically deploys `builds/web/` on push to `staging` / `main`.
-3. **Persistent Leaderboard Storage (Firebase Firestore via Vercel OIDC → GCP WIF):**
-   - Configured on Firebase project `neon-siren-rush-prod` (`82607649874`) with `vercel-pool` / `vercel-oidc` and `vercel-leaderboard@neon-siren-rush-prod.iam.gserviceaccount.com` (zero raw JSON keys).
+## Completed Setup
+- **GitHub Repository & Branch Flow:** `https://github.com/madhuka-m-gamage/neon-rush-game` (`staging-antigravity` → `staging` → `main` via PR).
+- **GitHub Actions CI/CD:**
+  - `.github/workflows/export-web.yml` — Exports Godot 4.5.2 Web PWA to `/play/`, packages `web/index.html`, `favicon.ico`, `vercel.json`, `api/`, and deploys to Vercel (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`).
+  - `.github/workflows/export-android.yml` — Exports signed `v1.1.0` Android APK and attaches it to GitHub Releases.
+- **Persistent Leaderboard Storage (Firebase Firestore via Vercel OIDC → GCP WIF):**
+  - Firebase project `neon-siren-rush-prod` (`82607649874`) with `(default)` Firestore in `nam5`.
+  - GCP WIF (`vercel-pool` / `vercel-oidc`) + `vercel-leaderboard@neon-siren-rush-prod.iam.gserviceaccount.com` (`roles/datastore.user`, zero raw JSON keys).
+  - Default-deny `firestore.rules` deployed via `firebase.json` / `.firebaserc`.
+- **Release `v1.1.0`:** Published on GitHub Releases with Android APK, Linux, and Windows bundles.
