@@ -1,0 +1,47 @@
+name: Export Web (HTML5/WebGL)
+
+on:
+  push:
+    branches:
+      - staging
+      - main
+  workflow_dispatch:
+
+jobs:
+  export-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.5.2-stable and Web export templates
+        run: |
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/4.5.2.stable"
+          curl -fL "https://github.com/godotengine/godot/releases/download/4.5.2-stable/Godot_v4.5.2-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v4.5.2-stable_linux.x86_64
+          mv /tmp/godot-bin/Godot_v4.5.2-stable_linux.x86_64 "$HOME/.local/bin/godot"
+          rm -rf /tmp/godot.zip /tmp/godot-bin
+
+          curl -fL "https://github.com/godotengine/godot/releases/download/4.5.2-stable/Godot_v4.5.2-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -o -j /tmp/templates.tpz \
+            'templates/web_nothreads_release.zip' \
+            'templates/web_nothreads_debug.zip' \
+            'templates/version.txt' \
+            -d "$HOME/.local/share/godot/export_templates/4.5.2.stable"
+          rm -f /tmp/templates.tpz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Import Godot project
+        run: godot --headless --path game --import
+
+      - name: Export Web release
+        run: |
+          mkdir -p builds/web
+          godot --headless --path game --export-release "Web" ../builds/web/index.html
+
+      - name: Upload Web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-siren-rush-web
+          path: builds/web

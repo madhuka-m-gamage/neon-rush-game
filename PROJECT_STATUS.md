@@ -9,13 +9,17 @@
   - Pillowfort host bridge (`window.pillowfortGodotBridge`) when embedded.
   - Standalone Web `localStorage` (`nsr_store:` prefix) when running in browsers.
   - Desktop & Mobile `user://neon_siren_rush_storage.json` via `FileAccess`.
+- Godot 4.5.2-stable binary and export templates installed in user space.
+- Cross-platform `game/export_presets.cfg` (Web without threads for Vercel/GitHub Pages/itch.io compatibility, Linux, Windows Desktop, Android).
+- Verified headless Web (HTML5/WebGL) release export to `builds/web/`.
+- GitHub Actions Web export workflow in `.github/workflows/export-web.yml`.
 - Workspace `.agents/` configuration (`PROJECT_BRIEF.md`, `AGENTS.md`, `skills.json`, `plugins.json`).
 - Git repository initialized on `staging-antigravity` with Godot-aware `.gitignore`.
 
 ## Next
-- Install Godot 4.5.2 locally (or configure GitHub Actions export).
-- Add `game/export_presets.cfg` for Web (HTML5/WebGL), Desktop, and Mobile.
-- Playtest Web build locally and set up Vercel / itch.io deployment.
+- Playtest the Web build (`builds/web/index.html`) locally in Chrome.
+- Set up Vercel / itch.io deployment for the Web build.
+- Polish gameplay, audio, or mobile touch/tilt controls as needed.
 
 ## How to Run
 - Open `game/project.godot` in Godot 4.5.2 (GL Compatibility renderer) and press **F5**, or run:
