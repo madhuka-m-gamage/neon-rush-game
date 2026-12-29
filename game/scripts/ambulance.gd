@@ -202,7 +202,7 @@ func apply_collision_impact(is_roadwork: bool) -> bool:
 
 func update_ambulance(delta: float, forward_speed: float) -> void:
 	_current_forward_speed = forward_speed
-	_light_phase += delta * 14.0
+	_light_phase += delta * 9.0
 	_beacon_angle = fmod(_beacon_angle + delta * 6.8, TAU)
 	if invuln_timer > 0.0:
 		invuln_timer = maxf(0.0, invuln_timer - delta)
