@@ -11,8 +11,6 @@ const COL_BG_CARD := Color(0.055, 0.072, 0.165, 0.94)
 const COL_CYAN := Color(0.0, 0.94, 1.0, 1.0)
 const COL_MAGENTA := Color(1.0, 0.17, 0.84, 1.0)
 const COL_AMBER := Color(1.0, 0.72, 0.16, 1.0)
-const COL_GREEN := Color(0.25, 1.0, 0.56, 1.0)
-const COL_RED := Color(1.0, 0.24, 0.36, 1.0)
 const COL_TEXT := Color(0.94, 0.97, 1.0, 1.0)
 const COL_TEXT_DIM := Color(0.66, 0.76, 0.90, 1.0)
 
@@ -67,7 +65,7 @@ static func get_safe_insets(vp_size: Vector2) -> Dictionary:
 	return out
 
 
-static func make_panel_style(border_color: Color = COL_CYAN, bg_color: Color = COL_BG_PANEL, border_w: int = 2, radius: int = 10, pad_x: int = 18, pad_y: int = 14) -> StyleBoxFlat:
+static func make_panel_style(border_color: Color = COL_CYAN, bg_color: Color = COL_BG_PANEL, border_w: int = 2, radius: int = 14, pad_x: int = 20, pad_y: int = 16) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg_color
 	sb.border_color = border_color

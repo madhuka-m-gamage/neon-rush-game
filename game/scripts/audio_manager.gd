@@ -11,18 +11,8 @@ const SFX_PATHS: Dictionary = {
 	"time_low": "res://assets/audio/sfx_time_low.wav",
 	"ui_click": "res://assets/audio/sfx_ui_click.wav",
 	"upgrade": "res://assets/audio/sfx_upgrade.wav",
-	"cone_hit": "res://assets/audio/sfx_cone_hit.wav",
-	"oil_slip": "res://assets/audio/sfx_oil_slip.wav",
 	"rush_hour": "res://assets/audio/sfx_rush_hour.wav",
-	"rescue_pickup": "res://assets/audio/sfx_rescue_pickup.wav",
-	"rescue_alert": "res://assets/audio/sfx_rescue_alert.wav",
-	"medevac_inbound": "res://assets/audio/sfx_medevac_inbound.wav",
-	"chopper_pulse": "res://assets/audio/sfx_chopper_pulse.wav",
-	"crate_pickup": "res://assets/audio/sfx_crate_pickup.wav",
-	"nvg_on": "res://assets/audio/sfx_nvg_on.wav",
-	"nvg_off": "res://assets/audio/sfx_nvg_off.wav",
 }
-const CHOPPER_LOOP_PATH := "res://assets/audio/sfx_chopper_loop.wav"
 const SIREN_LOOP_PATH := "res://assets/audio/sfx_siren_loop.wav"
 const HORN_PATHS: Dictionary = {
 	"sedan": "res://assets/audio/sfx_horn_sedan.wav",
@@ -56,7 +46,6 @@ const HORN_PITCH_MAX := 1.26
 
 var _bgm_player: AudioStreamPlayer
 var _rush_layer_player: AudioStreamPlayer
-var _chopper_player: AudioStreamPlayer
 var _siren_loop_player: AudioStreamPlayer
 var _siren_burst_player: AudioStreamPlayer
 var _radio_player: AudioStreamPlayer
@@ -72,8 +61,6 @@ var muted: bool = false
 var _audio_unlocked: bool = false
 var _rush_intensity: float = 0.0
 var _target_rush_intensity: float = 0.0
-var _chopper_intensity: float = 0.0
-var _target_chopper_intensity: float = 0.0
 var _siren_intensity: float = 0.0
 var _target_siren_intensity: float = 0.0
 var _siren_pitch: float = 1.0
@@ -103,19 +90,6 @@ func _ready() -> void:
 		if rush_stream is AudioStreamOggVorbis:
 			(rush_stream as AudioStreamOggVorbis).loop = true
 		_rush_layer_player.stream = rush_stream
-
-	_chopper_player = AudioStreamPlayer.new()
-	_chopper_player.volume_db = CHOPPER_MIN_DB
-	_chopper_player.autoplay = false
-	add_child(_chopper_player)
-	if ResourceLoader.exists(CHOPPER_LOOP_PATH):
-		var chopper_stream: AudioStream = load(CHOPPER_LOOP_PATH)
-		if chopper_stream is AudioStreamWAV:
-			var wav := chopper_stream as AudioStreamWAV
-			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			wav.loop_begin = 0
-			wav.loop_end = int(roundf(wav.get_length() * float(wav.mix_rate)))
-		_chopper_player.stream = chopper_stream
 
 	_siren_loop_player = AudioStreamPlayer.new()
 	_siren_loop_player.volume_db = SIREN_MIN_DB
@@ -219,10 +193,6 @@ func _process(delta: float) -> void:
 	_rush_intensity = move_toward(_rush_intensity, _target_rush_intensity, delta * rate)
 	_apply_dynamic_music_mix()
 
-	var chopper_rate: float = 1.6 if _target_chopper_intensity > _chopper_intensity else 1.2
-	_chopper_intensity = move_toward(_chopper_intensity, _target_chopper_intensity, delta * chopper_rate)
-	_apply_chopper_mix()
-
 	var siren_rate: float = 1.8 if _target_siren_intensity > _siren_intensity else 2.6
 	_siren_intensity = move_toward(_siren_intensity, _target_siren_intensity, delta * siren_rate)
 	if _target_siren_intensity <= 0.01:
@@ -241,10 +211,6 @@ func set_rush_hour_intensity(target: float) -> void:
 
 func get_rush_hour_intensity() -> float:
 	return _rush_intensity
-
-
-func set_chopper_active(active: bool) -> void:
-	_target_chopper_intensity = 1.0 if active else 0.0
 
 
 func set_siren_active(active: bool) -> void:
@@ -461,19 +427,6 @@ func _apply_siren_mix() -> void:
 		_siren_loop_player.volume_db = lerpf(SIREN_MIN_DB, target_db, sqrt(_siren_intensity))
 
 
-func _apply_chopper_mix() -> void:
-	if not _is_player_valid(_chopper_player) or _chopper_player.stream == null:
-		return
-	if muted or _chopper_intensity <= 0.01:
-		_chopper_player.volume_db = CHOPPER_MIN_DB
-		if _chopper_player.playing:
-			_chopper_player.stop()
-	else:
-		if not _chopper_player.playing:
-			_chopper_player.play()
-		_chopper_player.volume_db = lerpf(CHOPPER_MIN_DB, CHOPPER_MAX_DB, sqrt(_chopper_intensity))
-
-
 func _apply_dynamic_music_mix() -> void:
 	if not _is_player_valid(_bgm_player):
 		return
@@ -531,8 +484,6 @@ func set_muted(is_muted: bool) -> void:
 			_bgm_player.stop()
 		if _is_player_valid(_rush_layer_player) and _rush_layer_player.playing:
 			_rush_layer_player.stop()
-		if _is_player_valid(_chopper_player) and _chopper_player.playing:
-			_chopper_player.stop()
 		if _is_player_valid(_siren_loop_player) and _siren_loop_player.playing:
 			_siren_loop_player.stop()
 		if _is_player_valid(_siren_burst_player) and _siren_burst_player.playing:
@@ -543,7 +494,6 @@ func set_muted(is_muted: bool) -> void:
 		if _is_player_valid(_bgm_player) and _bgm_player.stream != null and not _bgm_player.playing:
 			_bgm_player.play()
 		_apply_dynamic_music_mix()
-		_apply_chopper_mix()
 		_apply_siren_mix()
 
 

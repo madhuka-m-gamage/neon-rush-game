@@ -1,9 +1,12 @@
+class_name Ambulance
 extends Area2D
+
+const LANE_CENTERS: Array[float] = [-165.0, -55.0, 55.0, 165.0]
 
 signal siren_burst_triggered(origin: Vector2, radius: float)
 signal hit_obstacle(is_roadwork: bool)
-signal hit_cones
-signal oil_slick_entered
+
+var target_lane: int = 1
 
 @export var min_x: float = -182.0
 @export var max_x: float = 182.0
@@ -72,7 +75,8 @@ func refresh_upgrades() -> void:
 
 
 func reset_for_run(start_y: float) -> void:
-	position = Vector2(55.0, start_y)
+	target_lane = 2
+	position = Vector2(LANE_CENTERS[target_lane], start_y)
 	lateral_velocity = 0.0
 	rotation = 0.0
 	invuln_timer = 0.0
@@ -82,7 +86,7 @@ func reset_for_run(start_y: float) -> void:
 	_siren_fx_timer = 0.0
 	_shield_flash_timer = 0.0
 	active_shields = GameState.get_starting_crash_shields()
-	bonus_siren_charges = GameState.get_starting_bonus_siren_charges()
+	bonus_siren_charges = 0
 	refresh_upgrades()
 	siren_cooldown_timer = 0.0
 	_shockwaves.clear()
@@ -103,6 +107,14 @@ func set_autopilot(enabled: bool) -> void:
 	_steer_input = 0.0
 	if enabled:
 		active_shields = GameState.get_starting_crash_shields()
+
+
+static func step_lane(idx: int, dir: int) -> int:
+	return clampi(idx + dir, 0, LANE_CENTERS.size() - 1)
+
+
+func shift_lane(dir: int) -> void:
+	target_lane = step_lane(target_lane, dir)
 
 
 func set_touch_steer_x(world_x: float) -> void:
@@ -188,29 +200,9 @@ func apply_collision_impact(is_roadwork: bool) -> bool:
 	return true
 
 
-func apply_cone_impact() -> bool:
-	if invuln_timer > 0.0:
-		return false
-	invuln_timer = 0.72
-	AudioManager.play_sfx("cone_hit", -2.5, randf_range(0.92, 1.12))
-	hit_cones.emit()
-	return true
-
-
-func apply_oil_slip(duration: float = 1.45) -> void:
-	var was_slipping: bool = slip_timer > 0.15
-	slip_timer = maxf(slip_timer, duration)
-	var dir: float = 1.0 if lateral_velocity > 20.0 else (-1.0 if lateral_velocity < -20.0 else (-1.0 if randf() < 0.5 else 1.0))
-	_slip_drift_vx = dir * randf_range(185.0, 245.0)
-	_slip_wobble_phase = 0.0
-	if not was_slipping:
-		AudioManager.play_sfx("oil_slip", -4.5, randf_range(0.94, 1.08))
-		oil_slick_entered.emit()
-
-
 func update_ambulance(delta: float, forward_speed: float) -> void:
 	_current_forward_speed = forward_speed
-	_light_phase += delta * 14.0
+	_light_phase += delta * 9.0
 	_beacon_angle = fmod(_beacon_angle + delta * 6.8, TAU)
 	if invuln_timer > 0.0:
 		invuln_timer = maxf(0.0, invuln_timer - delta)
@@ -238,35 +230,30 @@ func update_ambulance(delta: float, forward_speed: float) -> void:
 			target_vx = clampf(diff * 4.5, -260.0, 260.0)
 		_steer_input = clampf(target_vx / 260.0, -1.0, 1.0)
 	else:
-		var axis: float = Input.get_axis("steer_left", "steer_right")
-		if absf(axis) > 0.05:
-			_touch_active = false
-			target_vx = axis * max_lat_speed
-			_steer_input = clampf(axis, -1.0, 1.0)
-		elif _touch_active:
-			var diff_t: float = _touch_target_x - position.x
-			if absf(diff_t) > 5.0:
-				target_vx = clampf(diff_t * 10.0, -max_lat_speed * 1.15, max_lat_speed * 1.15)
-				_steer_input = clampf(target_vx / maxf(max_lat_speed, 1.0), -1.0, 1.0)
-			else:
-				target_vx = 0.0
-				_steer_input = 0.0
-		elif absf(_tilt_steer_axis) > 0.005:
+		var use_tilt: bool = GameState.tilt_steer_enabled and absf(_tilt_steer_axis) > 0.005
+		if use_tilt:
 			target_vx = _tilt_steer_axis * max_lat_speed * 1.15
 			_steer_input = _tilt_steer_axis
 		else:
-			_steer_input = 0.0
+			var goal_x: float = LANE_CENTERS[clampi(target_lane, 0, LANE_CENTERS.size() - 1)]
+			var prev_x: float = position.x
+			position.x = move_toward(position.x, goal_x, max_lat_speed * delta)
+			lateral_velocity = (position.x - prev_x) / maxf(delta, 0.0001)
+			_steer_input = clampf(lateral_velocity / maxf(max_lat_speed, 1.0), -1.0, 1.0)
+			if absf(position.x - goal_x) < 0.5:
+				lateral_velocity = 0.0
+				_steer_input = 0.0
 
 	var is_slipping: bool = slip_timer > 0.0 and not _autopilot
-	var accel: float = 4.2 if is_slipping else 16.5
-	if is_slipping:
-		var slip_ratio: float = clampf(slip_timer / 1.45, 0.0, 1.0)
-		target_vx = target_vx * 0.72 + _slip_drift_vx * slip_ratio
-
-	lateral_velocity = lerpf(lateral_velocity, target_vx, clampf(delta * accel, 0.0, 1.0))
-	position.x = clampf(position.x + lateral_velocity * delta, min_x, max_x)
-	if (position.x <= min_x + 0.5 and lateral_velocity < 0.0) or (position.x >= max_x - 0.5 and lateral_velocity > 0.0):
-		lateral_velocity = 0.0
+	if _autopilot or (GameState.tilt_steer_enabled and absf(_tilt_steer_axis) > 0.005):
+		var accel: float = 4.2 if is_slipping else 16.5
+		if is_slipping:
+			var slip_ratio: float = clampf(slip_timer / 1.45, 0.0, 1.0)
+			target_vx = target_vx * 0.72 + _slip_drift_vx * slip_ratio
+		lateral_velocity = lerpf(lateral_velocity, target_vx, clampf(delta * accel, 0.0, 1.0))
+		position.x = clampf(position.x + lateral_velocity * delta, min_x, max_x)
+		if (position.x <= min_x + 0.5 and lateral_velocity < 0.0) or (position.x >= max_x - 0.5 and lateral_velocity > 0.0):
+			lateral_velocity = 0.0
 
 	# Dynamic banking tilt when steering (+ fishtail wobble when hydroplaning on oil)
 	var target_rot: float = clampf(lateral_velocity / maxf(max_lat_speed, 1.0), -1.0, 1.0) * 0.14
@@ -426,11 +413,6 @@ func _draw() -> void:
 		if active_shields >= 2:
 			draw_arc(Vector2.ZERO, 62.0, _beacon_angle, _beacon_angle + PI * 0.7, 18, Color(0.45, 1.0, 1.0, 0.55), 2.0)
 			draw_arc(Vector2.ZERO, 62.0, _beacon_angle + PI, _beacon_angle + PI * 1.7, 18, Color(0.45, 1.0, 1.0, 0.55), 2.0)
-
-	# Hydroplane oil-slip warning ring around chassis
-	if slip_timer > 0.0 and not _autopilot:
-		var s_alpha: float = clampf(slip_timer / 1.45, 0.0, 1.0) * 0.55
-		draw_arc(Vector2.ZERO, 48.0, 0.0, TAU, 32, Color(0.88, 0.24, 1.0, s_alpha), 2.5)
 
 	# Forward glowing headlight beams
 	var beam_col := Color(_glow_color.r, _glow_color.g, _glow_color.b, 0.14 + siren_ratio * 0.08)
