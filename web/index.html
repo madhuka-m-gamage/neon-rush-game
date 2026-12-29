@@ -18,12 +18,17 @@
       --cyan: #00f0ff;
       --magenta: #ff2bd6;
       --amber: #ffb829;
-      --green: #3fff8f;
       --text: #eef3ff;
       --muted: #93a3c8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: no-preference) {
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        @keyframes rise { from { opacity: 0; translate: 0 24px; } }
+        section { animation: rise auto ease-out backwards; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+      }
+    }
     body {
       background: var(--bg);
       color: var(--text);
@@ -132,8 +137,8 @@
       font-size: 0.8rem;
       padding: 4px 10px;
       border-radius: 999px;
-      border: 1px solid var(--green);
-      color: var(--green);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
       background: rgba(63, 255, 143, 0.08);
     }
     .panel {
@@ -202,15 +207,15 @@
   <div class="grid-bg"></div>
 
   <header class="hero container">
-    <div class="badge">METRO EMERGENCY INTERCEPTOR • v1.1.0 LIVE</div>
+    <div class="badge">METRO EMERGENCY INTERCEPTOR • v1.2.0</div>
     <h1>NEON SIREN RUSH</h1>
     <p>
       Weave through 4 lanes of synthwave highway traffic, trigger Siren Burst shockwaves,
-      escort Medevac choppers, and upgrade your Hospital Wards in this Godot 4.5.2 arcade racer.
+      blast traffic with your Siren Burst, and reach the hospital before time runs out in this Godot 4.5.2 arcade racer.
     </p>
     <div class="cta-row">
       <a class="btn btn-primary" href="/play/">PLAY IN BROWSER</a>
-      <a class="btn btn-secondary" href="#downloads">DOWNLOAD v1.1.0</a>
+      <a class="btn btn-secondary" href="#downloads">DOWNLOAD v1.2.0</a>
     </div>
     <div class="stats-strip">
       <span>4 PLATFORMS</span>
@@ -245,7 +250,7 @@
 
     <section id="downloads">
       <div class="section-head">
-        <h2>DOWNLOAD v1.1.0</h2>
+        <h2>DOWNLOAD v1.2.0</h2>
       </div>
       <div class="cards">
         <div class="card">
@@ -256,21 +261,21 @@
         </div>
         <div class="card">
           <h3>Android (APK)</h3>
-          <div class="meta">59.5 MB • ARM64 / ARMv7</div>
-          <p>Signed APK with touch drag, tap-to-siren, and calibrated tilt steering support.</p>
-          <a class="btn btn-secondary" href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/download/v1.1.0/neon-siren-rush-v1.1.0-android.apk">DOWNLOAD APK</a>
+          <div class="meta">PORTRAIT • ARM64 / ARMv7</div>
+          <p>Tap left/right to change lanes, dedicated Siren button, and optional tilt steering.</p>
+          <a class="btn btn-secondary" href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/download/v1.2.0/neon-siren-rush-v1.2.0-android.apk">DOWNLOAD APK</a>
         </div>
         <div class="card">
           <h3>Windows (x86_64)</h3>
-          <div class="meta">36.7 MB • ZIP ARCHIVE</div>
+          <div class="meta">ZIP ARCHIVE</div>
           <p>Standalone Windows executable + PCK bundle. Extract and run neon-siren-rush.exe.</p>
-          <a class="btn btn-secondary" href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/download/v1.1.0/neon-siren-rush-v1.1.0-windows-x86_64.zip">DOWNLOAD WIN</a>
+          <a class="btn btn-secondary" href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/download/v1.2.0/neon-siren-rush-v1.2.0-windows-x86_64.zip">DOWNLOAD WIN</a>
         </div>
         <div class="card">
           <h3>Linux (x86_64)</h3>
-          <div class="meta">29.6 MB • ZIP ARCHIVE</div>
+          <div class="meta">ZIP ARCHIVE</div>
           <p>Native Linux x86_64 binary + PCK bundle. Extract and run neon-siren-rush.x86_64.</p>
-          <a class="btn btn-secondary" href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/download/v1.1.0/neon-siren-rush-v1.1.0-linux-x86_64.zip">DOWNLOAD LINUX</a>
+          <a class="btn btn-secondary" href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/download/v1.2.0/neon-siren-rush-v1.2.0-linux-x86_64.zip">DOWNLOAD LINUX</a>
         </div>
       </div>
     </section>
@@ -282,33 +287,33 @@
       <div class="cards">
         <div class="card">
           <h3>4-Lane Neon Highway</h3>
-          <p>Dynamic traffic weaving, near-miss time heals, roadwork hazards, and Rush Hour surges.</p>
+          <p>Snap cleanly between 4 lanes, dodge traffic and roadwork barriers, and ride automatic Rush Hour surges.</p>
         </div>
         <div class="card">
           <h3>Siren Burst Shockwave</h3>
-          <p>Blast obstructing traffic out of your path and chain high-speed boost combos.</p>
+          <p>Trigger the dedicated Siren thumb button to clear blocking traffic out of your path.</p>
         </div>
         <div class="card">
-          <h3>Night Vision Shader</h3>
-          <p>Toggle tactical NVG mode mid-run for high-contrast hazard visibility.</p>
+          <h3>Minimal Portrait HUD</h3>
+          <p>Big countdown timer, thin distance progress bar, pause icon, and a thumb-sized siren button.</p>
         </div>
         <div class="card">
-          <h3>Medevac &amp; Side-Alleys</h3>
-          <p>Escort rare Medevac choppers for supply crates and pull off side-alley rescues.</p>
+          <h3>One-Tap Garage</h3>
+          <p>Instant-buy upgrades, paint &amp; lightbar styles, and 3 Paramedic Crew specialists in 3 clean tabs.</p>
         </div>
         <div class="card">
-          <h3>Hospital Garage &amp; Wards</h3>
-          <p>Unlock 5 Hospital Wards, 3 Paramedic Crew specialists, 9 paint jobs, and 3 lightbars.</p>
+          <h3>Daily Dispatch</h3>
+          <p>Deterministic daily Rush Hour challenge with a +250 CR bonus and 6 persistent Achievements.</p>
         </div>
         <div class="card">
           <h3>Cross-Platform Saves</h3>
-          <p>Anonymous instant play, Daily Dispatch challenges, 6 Achievements, and Global Top 10 sync.</p>
+          <p>Anonymous instant play, local device saves, and live Global Top 10 leaderboard sync.</p>
         </div>
       </div>
       <div class="controls-box">
-        <div class="key-chip"><strong>A / D</strong> or <strong>← / →</strong> Steer</div>
-        <div class="key-chip"><strong>SPACE / W</strong> Siren Burst</div>
-        <div class="key-chip"><strong>N</strong> Night Vision</div>
+        <div class="key-chip"><strong>Tap Left / Right</strong> or <strong>← / →</strong> Change Lane</div>
+        <div class="key-chip"><strong>Siren Button</strong> or <strong>SPACE</strong> Siren Burst</div>
+        <div class="key-chip"><strong>ESC / P</strong> Pause</div>
         <div class="key-chip"><strong>M</strong> Mute Audio</div>
         <div class="key-chip"><strong>P / ESC</strong> Pause</div>
         <div class="key-chip"><strong>MOBILE</strong> Touch Drag / Tilt + Tap Siren</div>
@@ -323,7 +328,7 @@
     <p style="margin-top: 8px;">
       <a href="https://github.com/madhuka-m-gamage/neon-rush-game" target="_blank" rel="noopener">GitHub Repository</a>
       &nbsp;•&nbsp;
-      <a href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/tag/v1.1.0" target="_blank" rel="noopener">v1.1.0 Release Notes</a>
+      <a href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/tag/v1.2.0" target="_blank" rel="noopener">v1.2.0 Release Notes</a>
     </p>
   </footer>
 
