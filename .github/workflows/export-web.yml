@@ -40,6 +40,7 @@ jobs:
           mkdir -p builds/web/play
           godot --headless --path game --export-release "Web" ../builds/web/play/index.html
           cp web/index.html builds/web/index.html
+          cp builds/web/play/index.icon.png builds/web/favicon.ico
           cp vercel.json builds/web/vercel.json
           cp -r api builds/web/api
 
