@@ -1,0 +1,18 @@
+# Added by init-workspace-v4-beta
+.env
+.env.*
+!.env.example
+.venv/
+node_modules/
+__pycache__/
+
+# Godot 4.x
+.godot/
+game/.godot/
+builds/
+game/builds/
+*.export_credentials
+
+# Original reference import
+game-files/
+.DS_Store

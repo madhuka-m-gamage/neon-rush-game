@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/oil_slick.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/oil_slick.png" id="2"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_oil"]
+radius = 36.0
+
+[node name="OilSlick" type="Area2D" groups=["oil_slick", "pf_entity"]]
+z_index = -1
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.38, 0.38)
+texture = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_oil")
