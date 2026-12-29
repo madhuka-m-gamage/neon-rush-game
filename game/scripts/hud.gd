@@ -122,6 +122,7 @@ func _build_ui() -> void:
 	# Left margin column: Top-left kept clear for host Play menu; Mission/Dispatch MDT docked cleanly at bottom-left
 	_left_col = VBoxContainer.new()
 	_left_col.custom_minimum_size = Vector2(left_w, 0)
+	_left_col.clip_contents = true
 	_left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_left_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left_col.add_theme_constant_override("separation", 10)
@@ -133,22 +134,26 @@ func _build_ui() -> void:
 	left_top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left_col.add_child(left_top_spacer)
 
-	# Center column: Completely Open 4-Lane Roadway (only a single slim top-edge transient toast)
-	var center_col := VBoxContainer.new()
+	# Center column: Completely Open 4-Lane Roadway
+	var center_col := Control.new()
 	center_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	center_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center_col.alignment = BoxContainer.ALIGNMENT_BEGIN
 	side_cols.add_child(center_col)
 
-	_banner_label = _make_label("", bold_font, 17 if not touch else 22, UITheme.COL_CYAN)
+	# Floating top-center toast decoupled from side_cols so banners never push the right HUD off-screen
+	_banner_label = _make_label("", bold_font, 17 if not touch else 20, UITheme.COL_CYAN)
 	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_banner_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_banner_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_banner_label.visible = false
-	center_col.add_child(_banner_label)
+	_root_margin.add_child(_banner_label)
 
 	# Right margin column: Top-right utility buttons & active event alerts | Open mid spacer | Bottom-right Speedometer & Siren button
 	_right_col = VBoxContainer.new()
 	_right_col.custom_minimum_size = Vector2(right_w, 0)
+	_right_col.clip_contents = true
 	_right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_right_col.mouse_filter = Control.MOUSE_FILTER_PASS
 	_right_col.add_theme_constant_override("separation", 10)
