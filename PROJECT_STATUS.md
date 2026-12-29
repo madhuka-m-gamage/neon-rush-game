@@ -15,7 +15,7 @@
 - GitHub Actions Web export workflow in `.github/workflows/export-web.yml`.
 - Vercel static Web hosting (`vercel.json`) deployed to `https://neon-siren-rush.vercel.app` (v1.1 PWA enabled, zero standalone Web console errors).
 - Verified Linux (`builds/linux/neon-siren-rush.x86_64`) and Windows (`builds/windows/neon-siren-rush.exe`) desktop release exports.
-- Global Online Leaderboard (`api/leaderboard.js`, `LeaderboardClient`, `GLOBAL TOP 10` UI panel) and v1.2 Web export built in `builds/web/`.
+- Global Online Leaderboard (`api/leaderboard.js`, `LeaderboardClient`, `GLOBAL TOP 10` UI panel) backed by Firebase Firestore (`neon-siren-rush-prod`) via zero-secret Vercel OIDC → GCP WIF.
 - CI/CD auto-deploy workflow (`.github/workflows/export-web.yml`) and `SETUP_PLAN.md` ready for GitHub repo linking.
 - Workspace `.agents/` configuration (`PROJECT_BRIEF.md`, `AGENTS.md`, `skills.json`, `plugins.json`).
 - Git repository initialized on `staging-antigravity` with Godot-aware `.gitignore`.

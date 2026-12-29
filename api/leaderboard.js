@@ -6,6 +6,106 @@ const SEED_ENTRIES = [
 ];
 
 let memoryBoard = SEED_ENTRIES.map((e) => ({ ...e }));
+let cachedGcpToken = null;
+let cachedGcpExpiry = 0;
+
+function getWifConfig() {
+  const projectId = process.env.GCP_PROJECT_ID;
+  const projectNumber = process.env.GCP_PROJECT_NUMBER;
+  const poolId = process.env.GCP_WORKLOAD_IDENTITY_POOL_ID;
+  const providerId = process.env.GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID;
+  const saEmail = process.env.GCP_SERVICE_ACCOUNT_EMAIL;
+  if (!projectId || !projectNumber || !poolId || !providerId || !saEmail) {
+    return null;
+  }
+  return { projectId, projectNumber, poolId, providerId, saEmail };
+}
+
+async function getFirestoreAccessToken(oidcToken, wif) {
+  if (cachedGcpToken && Date.now() < cachedGcpExpiry - 60000) {
+    return cachedGcpToken;
+  }
+  const audience = `//iam.googleapis.com/projects/${wif.projectNumber}/locations/global/workloadIdentityPools/${wif.poolId}/providers/${wif.providerId}`;
+  const stsResp = await fetch("https://sts.googleapis.com/v1/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+      audience,
+      scope: "https://www.googleapis.com/auth/cloud-platform",
+      requested_token_type: "urn:ietf:params:oauth:token-type:access_token",
+      subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+      subject_token: oidcToken,
+    }),
+  });
+  if (!stsResp.ok) {
+    const errText = await stsResp.text();
+    throw new Error(`STS token exchange failed: ${stsResp.status} ${errText}`);
+  }
+  const stsData = await stsResp.json();
+  const iamResp = await fetch(
+    `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(wif.saEmail)}:generateAccessToken`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${stsData.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        scope: ["https://www.googleapis.com/auth/datastore"],
+      }),
+    }
+  );
+  if (!iamResp.ok) {
+    const errText = await iamResp.text();
+    throw new Error(`IAM generateAccessToken failed: ${iamResp.status} ${errText}`);
+  }
+  const iamData = await iamResp.json();
+  cachedGcpToken = iamData.accessToken;
+  cachedGcpExpiry = iamData.expireTime ? Date.parse(iamData.expireTime) : Date.now() + 3000000;
+  return cachedGcpToken;
+}
+
+function getFirestoreDocUrl(projectId) {
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/leaderboards/global`;
+}
+
+async function readFirestore(token, projectId) {
+  const resp = await fetch(getFirestoreDocUrl(projectId), {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (resp.status === 404) {
+    return SEED_ENTRIES.map((e) => ({ ...e }));
+  }
+  if (!resp.ok) {
+    throw new Error(`Firestore GET failed: ${resp.status}`);
+  }
+  const doc = await resp.json();
+  const raw = doc && doc.fields && doc.fields.entriesJson && doc.fields.entriesJson.stringValue;
+  if (!raw) return SEED_ENTRIES.map((e) => ({ ...e }));
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) && parsed.length ? parsed : SEED_ENTRIES.map((e) => ({ ...e }));
+}
+
+async function writeFirestore(token, projectId, entries) {
+  const url = `${getFirestoreDocUrl(projectId)}?updateMask.fieldPaths=entriesJson&updateMask.fieldPaths=updatedAt`;
+  const resp = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      fields: {
+        entriesJson: { stringValue: JSON.stringify(entries) },
+        updatedAt: { stringValue: new Date().toISOString() },
+      },
+    }),
+  });
+  if (!resp.ok) {
+    throw new Error(`Firestore PATCH failed: ${resp.status}`);
+  }
+}
 
 function getRedisConfig() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -13,7 +113,20 @@ function getRedisConfig() {
   return url && token ? { url: url.replace(/\/$/, ""), token } : null;
 }
 
-async function readBoard() {
+async function readBoard(req) {
+  const wif = getWifConfig();
+  const oidcToken = (req && req.headers && req.headers["x-vercel-oidc-token"]) || process.env.VERCEL_OIDC_TOKEN || null;
+  if (wif && oidcToken) {
+    try {
+      const token = await getFirestoreAccessToken(oidcToken, wif);
+      const entries = await readFirestore(token, wif.projectId);
+      return { persistence: "firestore", entries };
+    } catch (err) {
+      console.error("[leaderboard] firestore read fallback:", err && err.message ? err.message : String(err));
+    }
+  } else if (wif && !oidcToken) {
+    console.error("[leaderboard] missing oidc token");
+  }
   const redis = getRedisConfig();
   if (!redis) {
     return { persistence: "memory", entries: [...memoryBoard] };
@@ -39,8 +152,21 @@ async function readBoard() {
   }
 }
 
-async function writeBoard(entries) {
+async function writeBoard(req, entries) {
   memoryBoard = entries;
+  const wif = getWifConfig();
+  const oidcToken = (req && req.headers && req.headers["x-vercel-oidc-token"]) || process.env.VERCEL_OIDC_TOKEN || null;
+  if (wif && oidcToken) {
+    try {
+      const token = await getFirestoreAccessToken(oidcToken, wif);
+      await writeFirestore(token, wif.projectId, entries);
+      return "firestore";
+    } catch (err) {
+      console.error("[leaderboard] firestore write fallback:", err && err.message ? err.message : String(err));
+    }
+  } else if (wif && !oidcToken) {
+    console.error("[leaderboard] missing oidc token on write");
+  }
   const redis = getRedisConfig();
   if (!redis) return "memory";
   try {
@@ -83,7 +209,7 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method === "GET") {
-    const { persistence, entries } = await readBoard();
+    const { persistence, entries } = await readBoard(req);
     const sorted = [...entries].sort((a, b) => b.score - a.score).slice(0, 10);
     return res.status(200).json({ ok: true, persistence, entries: sorted });
   }
@@ -105,7 +231,7 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ ok: false, error: "Score must be positive" });
     }
 
-    const { entries } = await readBoard();
+    const { entries } = await readBoard(req);
     const existingIdx = entries.findIndex((e) => e.name === name);
     if (existingIdx >= 0) {
       if (score > entries[existingIdx].score) {
@@ -116,7 +242,7 @@ module.exports = async function handler(req, res) {
     }
 
     const top10 = entries.sort((a, b) => b.score - a.score).slice(0, 10);
-    const persistence = await writeBoard(top10);
+    const persistence = await writeBoard(req, top10);
     return res.status(200).json({ ok: true, persistence, entries: top10 });
   }
 
