@@ -37,8 +37,9 @@ jobs:
 
       - name: Export Web release
         run: |
-          mkdir -p builds/web
-          godot --headless --path game --export-release "Web" ../builds/web/index.html
+          mkdir -p builds/web/play
+          godot --headless --path game --export-release "Web" ../builds/web/play/index.html
+          cp web/index.html builds/web/index.html
           cp vercel.json builds/web/vercel.json
           cp -r api builds/web/api
 

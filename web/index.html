@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Siren Rush — Metro Emergency Interceptor</title>
+  <meta name="description" content="High-speed synthwave ambulance arcade racer built with Godot 4.5.2. Play in your browser or download for Android, Windows, and Linux." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script defer src="/_vercel/insights/script.js"></script>
+  <style>
+    :root {
+      --bg: #050612;
+      --panel: rgba(12, 16, 38, 0.86);
+      --border: rgba(0, 240, 255, 0.28);
+      --cyan: #00f0ff;
+      --magenta: #ff2bd6;
+      --amber: #ffb829;
+      --green: #3fff8f;
+      --text: #eef3ff;
+      --muted: #93a3c8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(255, 43, 214, 0.14), transparent 52%),
+        radial-gradient(circle at 20% 80%, rgba(0, 240, 255, 0.12), transparent 45%),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to right, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    h1, h2, h3, .display { font-family: 'Chakra Petch', sans-serif; letter-spacing: 0.04em; }
+
+    /* Hero */
+    .hero { padding: 72px 0 48px; text-align: center; }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border: 1px solid var(--cyan);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.08);
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(2.6rem, 6vw, 4.4rem);
+      line-height: 1.05;
+      background: linear-gradient(90deg, var(--cyan), #ffffff 48%, var(--magenta));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 32px rgba(0, 240, 255, 0.25);
+      margin-bottom: 16px;
+    }
+    .hero p {
+      max-width: 640px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-bottom: 28px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), #00b8ff);
+      color: #040714;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.4);
+    }
+    .btn-secondary {
+      border: 1px solid var(--magenta);
+      color: var(--text);
+      background: rgba(255, 43, 214, 0.12);
+    }
+    .stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      font-size: 0.85rem;
+      color: var(--amber);
+      font-family: 'Chakra Petch', sans-serif;
+      letter-spacing: 0.08em;
+    }
+    .stats-strip span {
+      padding: 5px 12px;
+      border: 1px solid rgba(255, 184, 41, 0.3);
+      border-radius: 6px;
+      background: rgba(255, 184, 41, 0.06);
+    }
+
+    section { padding: 40px 0; }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .section-head h2 { font-size: 1.75rem; color: var(--cyan); }
+    .pill {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--green);
+      color: var(--green);
+      background: rgba(63, 255, 143, 0.08);
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Leaderboard */
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    th {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    tr:first-child td { color: var(--amber); font-weight: 600; }
+
+    /* Grid cards */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card h3 { font-size: 1.15rem; color: var(--text); }
+    .card p { font-size: 0.9rem; color: var(--muted); flex: 1; }
+    .card .meta { font-size: 0.8rem; color: var(--amber); font-family: 'Chakra Petch', sans-serif; }
+    .card .btn { padding: 10px 16px; font-size: 0.9rem; width: 100%; }
+
+    .controls-box {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .key-chip {
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.85rem;
+    }
+    .key-chip strong { color: var(--cyan); font-family: 'Chakra Petch', sans-serif; }
+
+    footer {
+      padding: 36px 0 48px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      margin-top: 24px;
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <header class="hero container">
+    <div class="badge">METRO EMERGENCY INTERCEPTOR • v1.0.0 LIVE</div>
+    <h1>NEON SIREN RUSH</h1>
+    <p>
+      Weave through 4 lanes of synthwave highway traffic, trigger Siren Burst shockwaves,
+      escort Medevac choppers, and upgrade your Hospital Wards in this Godot 4.5.2 arcade racer.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="/play/">PLAY IN BROWSER</a>
+      <a class="btn btn-secondary" href="#downloads">DOWNLOAD v1.0.0</a>
+    </div>
+    <div class="stats-strip">
+      <span>4 PLATFORMS</span>
+      <span>OFFLINE-FIRST PWA</span>
+      <span>GLOBAL TOP 10</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="leaderboard">
+      <div class="section-head">
+        <h2>GLOBAL TOP 10</h2>
+        <span id="lb-pill" class="pill">SYNCING...</span>
+      </div>
+      <div class="panel">
+        <table>
+          <thead>
+            <tr>
+              <th>RANK</th>
+              <th>CALLSIGN</th>
+              <th>SCORE</th>
+              <th>ROUTE</th>
+              <th>DELIVERIES</th>
+            </tr>
+          </thead>
+          <tbody id="lb-body">
+            <tr><td colspan="5" style="color: var(--muted);">Loading live Firestore rankings...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="downloads">
+      <div class="section-head">
+        <h2>DOWNLOAD v1.0.0</h2>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <h3>Web (PWA)</h3>
+          <div class="meta">INSTANT PLAY • MOBILE &amp; DESKTOP</div>
+          <p>Play directly in any modern browser with offline-first PWA support and local saves.</p>
+          <a class="btn btn-primary" href="/play/">LAUNCH WEB</a>
+        </div>
+        <div class="card">
+          <h3>Android (APK)</h3>
+          <div class="meta">59.5 MB • ARM64 / ARMv7</div>
+          <p>Signed APK with touch drag, tap-to-siren, and calibrated tilt steering support.</p>
+          <a class="btn btn-secondary" href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/download/v1.0.0/neon-siren-rush-v1.0.0-android.apk">DOWNLOAD APK</a>
+        </div>
+        <div class="card">
+          <h3>Windows (x86_64)</h3>
+          <div class="meta">36.7 MB • ZIP ARCHIVE</div>
+          <p>Standalone Windows executable + PCK bundle. Extract and run neon-siren-rush.exe.</p>
+          <a class="btn btn-secondary" href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/download/v1.0.0/neon-siren-rush-v1.0.0-windows-x86_64.zip">DOWNLOAD WIN</a>
+        </div>
+        <div class="card">
+          <h3>Linux (x86_64)</h3>
+          <div class="meta">29.6 MB • ZIP ARCHIVE</div>
+          <p>Native Linux x86_64 binary + PCK bundle. Extract and run neon-siren-rush.x86_64.</p>
+          <a class="btn btn-secondary" href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/download/v1.0.0/neon-siren-rush-v1.0.0-linux-x86_64.zip">DOWNLOAD LINUX</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="section-head">
+        <h2>FEATURES &amp; CONTROLS</h2>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <h3>4-Lane Neon Highway</h3>
+          <p>Dynamic traffic weaving, near-miss time heals, roadwork hazards, and Rush Hour surges.</p>
+        </div>
+        <div class="card">
+          <h3>Siren Burst Shockwave</h3>
+          <p>Blast obstructing traffic out of your path and chain high-speed boost combos.</p>
+        </div>
+        <div class="card">
+          <h3>Night Vision Shader</h3>
+          <p>Toggle tactical NVG mode mid-run for high-contrast hazard visibility.</p>
+        </div>
+        <div class="card">
+          <h3>Medevac &amp; Side-Alleys</h3>
+          <p>Escort rare Medevac choppers for supply crates and pull off side-alley rescues.</p>
+        </div>
+        <div class="card">
+          <h3>Hospital Garage &amp; Wards</h3>
+          <p>Unlock 5 Hospital Wards, 3 Paramedic Crew specialists, 9 paint jobs, and 3 lightbars.</p>
+        </div>
+        <div class="card">
+          <h3>Cross-Platform Saves</h3>
+          <p>Anonymous instant play with localStorage / user:// saves plus Global Top 10 sync.</p>
+        </div>
+      </div>
+      <div class="controls-box">
+        <div class="key-chip"><strong>A / D</strong> or <strong>← / →</strong> Steer</div>
+        <div class="key-chip"><strong>SPACE / W</strong> Siren Burst</div>
+        <div class="key-chip"><strong>N</strong> Night Vision</div>
+        <div class="key-chip"><strong>M</strong> Mute Audio</div>
+        <div class="key-chip"><strong>P / ESC</strong> Pause</div>
+        <div class="key-chip"><strong>MOBILE</strong> Touch Drag / Tilt + Tap Siren</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <p>
+      Built with <strong>Godot 4.5.2</strong> • Hosted on <strong>Vercel</strong> • Persistent Leaderboard via <strong>Firebase Firestore</strong>
+    </p>
+    <p style="margin-top: 8px;">
+      <a href="https://github.com/madhuka-m-gamage/neon-rush-game" target="_blank" rel="noopener">GitHub Repository</a>
+      &nbsp;•&nbsp;
+      <a href="https://github.com/madhuka-m-gamage/neon-rush-game/releases/tag/v1.0.0" target="_blank" rel="noopener">v1.0.0 Release Notes</a>
+    </p>
+  </footer>
+
+  <script>
+    (async function loadLeaderboard() {
+      const pill = document.getElementById("lb-pill");
+      const tbody = document.getElementById("lb-body");
+      try {
+        const res = await fetch("/api/leaderboard", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.entries)) throw new Error("Invalid payload");
+        pill.textContent = data.persistence === "firestore" ? "FIRESTORE LIVE" : "ONLINE";
+        tbody.innerHTML = data.entries.map((e, i) => `
+          <tr>
+            <td>#${i + 1}</td>
+            <td>${String(e.name || "MEDIC-01").replace(/[<>&"]/g, "")}</td>
+            <td>${Number(e.score || 0).toLocaleString()} PTS</td>
+            <td>ROUTE ${Number(e.route || 1)}</td>
+            <td>${Number(e.deliveries || 0)}</td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        pill.textContent = "OFFLINE";
+        pill.style.borderColor = "var(--amber)";
+        pill.style.color = "var(--amber)";
+        tbody.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">Leaderboard temporarily unavailable.</td></tr>';
+      }
+    })();
+  </script>
+</body>
+</html>
