@@ -15,5 +15,5 @@
    ```
 2. **Optional GitHub Actions Auto-Deploy Secret:**
    - Add `VERCEL_TOKEN` in GitHub Repo Settings → Secrets and variables → Actions so `.github/workflows/export-web.yml` automatically deploys `builds/web/` on push to `staging` / `main`.
-3. **Optional Persistent Leaderboard Storage (Upstash / Vercel KV):**
-   - Connect an Upstash Redis / Vercel KV store in Vercel Project Settings (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) so leaderboard scores persist across serverless cold starts.
+3. **Persistent Leaderboard Storage (Firebase Firestore via Vercel OIDC → GCP WIF):**
+   - Configured on Firebase project `neon-siren-rush-prod` (`82607649874`) with `vercel-pool` / `vercel-oidc` and `vercel-leaderboard@neon-siren-rush-prod.iam.gserviceaccount.com` (zero raw JSON keys).
