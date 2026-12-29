@@ -168,7 +168,14 @@ func _poll_native_sensor() -> void:
 	if grav.length_squared() < 0.01:
 		grav = Input.get_accelerometer()
 	if grav.length_squared() > 0.1:
+		var orient: DisplayServer.ScreenOrientation = DisplayServer.screen_get_orientation()
 		var lat_g: float = grav.x / 9.81
+		if orient == DisplayServer.SCREEN_REVERSE_PORTRAIT:
+			lat_g = -grav.x / 9.81
+		elif orient == DisplayServer.SCREEN_LANDSCAPE:
+			lat_g = -grav.y / 9.81
+		elif orient == DisplayServer.SCREEN_REVERSE_LANDSCAPE:
+			lat_g = grav.y / 9.81
 		_raw_tilt = clampf(lat_g / NATIVE_FULL_TILT_G, -1.5, 1.5)
 		_sensor_detected = true
 
