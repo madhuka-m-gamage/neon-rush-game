@@ -253,6 +253,15 @@ const LIGHTBAR_STYLES: Array[Dictionary] = [
 	},
 ]
 
+const ACHIEVEMENTS: Array[Dictionary] = [
+	{"id": "first_delivery", "name": "FIRST RESPONDER", "reward": 75, "desc": "Complete your first patient delivery."},
+	{"id": "siren_master", "name": "SONIC CLEARANCE", "reward": 100, "desc": "Clear 10+ cars with Siren Burst in one run."},
+	{"id": "close_shave", "name": "RAZOR WEAVE", "reward": 100, "desc": "Score 8+ near-misses in a single run."},
+	{"id": "alley_hero", "name": "ALLEY HERO", "reward": 120, "desc": "Complete a side-alley rescue."},
+	{"id": "medevac_ace", "name": "CHOPPER ESCORT", "reward": 150, "desc": "Collect a Medevac supply crate."},
+	{"id": "night_stalker", "name": "NIGHT STALKER", "reward": 100, "desc": "Deliver a patient with Night Vision active."},
+]
+
 var credits: int = 0
 var route_level: int = 1
 var best_score: int = 0
@@ -273,6 +282,9 @@ var night_vision_enabled: bool = false
 var tilt_steer_enabled: bool = true
 var tilt_sensitivity: float = 1.0
 var player_callsign: String = "MEDIC-01"
+var unlocked_achievements: Array[String] = []
+var daily_challenge_enabled: bool = false
+var completed_daily_date: String = ""
 var _loaded: bool = false
 var _unsub_auto_save: Callable
 
@@ -381,6 +393,8 @@ func _serialize() -> Dictionary:
 		"tiltSteerEnabled": tilt_steer_enabled,
 		"tiltSensitivity": tilt_sensitivity,
 		"playerCallsign": player_callsign,
+		"unlockedAchievements": unlocked_achievements.duplicate(),
+		"completedDailyDate": completed_daily_date,
 	}
 
 
@@ -444,6 +458,13 @@ func _load_save() -> void:
 		tilt_steer_enabled = bool(raw.get("tiltSteerEnabled", true))
 		tilt_sensitivity = _finite_float(raw.get("tiltSensitivity"), 1.0, 0.5, 2.0)
 		player_callsign = sanitize_callsign(str(raw.get("playerCallsign", "MEDIC-01")))
+		if raw.get("unlockedAchievements") is Array:
+			unlocked_achievements.clear()
+			for item in raw["unlockedAchievements"]:
+				var aid: String = str(item)
+				if not aid.is_empty() and not unlocked_achievements.has(aid):
+					unlocked_achievements.append(aid)
+		completed_daily_date = str(raw.get("completedDailyDate", ""))
 	_loaded = true
 	night_vision_changed.emit(night_vision_enabled)
 	tilt_settings_changed.emit()
@@ -840,6 +861,68 @@ func set_player_callsign(raw: String) -> String:
 	save_now()
 	state_changed.emit()
 	return player_callsign
+
+
+func get_today_utc_date() -> String:
+	return Time.get_date_string_from_system(true)
+
+
+func is_daily_completed_today() -> bool:
+	return completed_daily_date == get_today_utc_date()
+
+
+func toggle_daily_challenge() -> bool:
+	daily_challenge_enabled = not daily_challenge_enabled
+	state_changed.emit()
+	return daily_challenge_enabled
+
+
+func get_daily_seed() -> int:
+	return absi(hash("NSR_DAILY_" + get_today_utc_date()))
+
+
+func get_daily_route_config() -> Dictionary:
+	return {
+		"level": 99,
+		"distance_meters": 1600.0,
+		"time_limit": 38.0,
+		"spawn_interval": 0.56,
+		"erratic_chance": 0.48,
+		"hazard_chance": 0.20,
+		"base_reward": 250,
+	}
+
+
+func mark_daily_completed() -> int:
+	if is_daily_completed_today():
+		return 0
+	completed_daily_date = get_today_utc_date()
+	credits += 250
+	save_now()
+	state_changed.emit()
+	return 250
+
+
+func evaluate_run_achievements(victory: bool, siren_clears: int, near_misses: int, alley_rescues: int, medevac_crates: int, nvg_on: bool) -> Array[String]:
+	var newly_unlocked: Array[String] = []
+	var checks: Dictionary = {
+		"first_delivery": victory,
+		"siren_master": siren_clears >= 10,
+		"close_shave": near_misses >= 8,
+		"alley_hero": alley_rescues >= 1,
+		"medevac_ace": medevac_crates >= 1,
+		"night_stalker": victory and nvg_on,
+	}
+	for ach in ACHIEVEMENTS:
+		var aid: String = str(ach.get("id", ""))
+		if bool(checks.get(aid, false)) and not unlocked_achievements.has(aid):
+			unlocked_achievements.append(aid)
+			credits += int(ach.get("reward", 0))
+			newly_unlocked.append(str(ach.get("name", aid)))
+	if not newly_unlocked.is_empty():
+		save_now()
+		state_changed.emit()
+	return newly_unlocked
 
 
 func record_delivery(score: int, credits_earned: int) -> void:

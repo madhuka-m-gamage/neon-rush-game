@@ -8,11 +8,14 @@ var cached_entries: Array = []
 var last_status: String = "NOT SYNCED"
 var _http: HTTPRequest = null
 var _busy: bool = false
+var _pending_fetch: bool = false
+var _retried_once: bool = false
+var _last_was_get: bool = false
 
 
 func _ready() -> void:
 	_http = HTTPRequest.new()
-	_http.timeout = 6.0
+	_http.timeout = 12.0
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
 
@@ -27,9 +30,13 @@ func _get_endpoint() -> String:
 
 
 func fetch_top_scores() -> void:
-	if _http == null or _busy:
+	if _http == null:
+		return
+	if _busy:
+		_pending_fetch = true
 		return
 	_busy = true
+	_last_was_get = true
 	var err := _http.request(_get_endpoint(), [], HTTPClient.METHOD_GET)
 	if err != OK:
 		_busy = false
@@ -41,6 +48,7 @@ func submit_score(callsign: String, score: int, route_level: int, deliveries: in
 	if score <= 0 or _http == null or _busy:
 		return
 	_busy = true
+	_last_was_get = false
 	var payload := JSON.stringify({
 		"name": callsign,
 		"score": score,
@@ -57,16 +65,27 @@ func submit_score(callsign: String, score: int, route_level: int, deliveries: in
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	_busy = false
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		last_status = "OFFLINE — LOCAL BEST ONLY"
-		leaderboard_loaded.emit(cached_entries, false, last_status)
+	if result == HTTPRequest.RESULT_SUCCESS and response_code == 200:
+		_retried_once = false
+		var text := body.get_string_from_utf8()
+		var parsed: Variant = JSON.parse_string(text)
+		if parsed is Dictionary and bool(parsed.get("ok", false)) and parsed.get("entries") is Array:
+			cached_entries = parsed["entries"]
+			last_status = "ONLINE — GLOBAL TOP 10"
+			leaderboard_loaded.emit(cached_entries, true, last_status)
+			if _pending_fetch:
+				_pending_fetch = false
+				fetch_top_scores()
+			return
+
+	if _last_was_get and not _retried_once:
+		_retried_once = true
+		fetch_top_scores()
 		return
-	var text := body.get_string_from_utf8()
-	var parsed: Variant = JSON.parse_string(text)
-	if parsed is Dictionary and bool(parsed.get("ok", false)) and parsed.get("entries") is Array:
-		cached_entries = parsed["entries"]
-		last_status = "ONLINE — GLOBAL TOP 10"
-		leaderboard_loaded.emit(cached_entries, true, last_status)
-		return
+
+	_retried_once = false
 	last_status = "OFFLINE — LOCAL BEST ONLY"
 	leaderboard_loaded.emit(cached_entries, false, last_status)
+	if _pending_fetch:
+		_pending_fetch = false
+		fetch_top_scores()

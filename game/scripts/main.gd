@@ -615,7 +615,7 @@ func _on_health_crate_pickup(crate: Area2D) -> void:
 
 
 func _update_rush_hour(delta: float) -> void:
-	if GameState.rush_hour_mode_enabled:
+	if GameState.rush_hour_mode_enabled or GameState.daily_challenge_enabled:
 		_rush_hour_active = true
 		_rush_hour_timer = RUSH_HOUR_DURATION
 		return
@@ -977,7 +977,12 @@ func _start_new_run() -> void:
 	_clear_traffic()
 	_reset_camera_shake()
 	AudioManager.stop_radio_chatter()
-	_route_cfg = GameState.get_route_config(GameState.route_level)
+	if GameState.daily_challenge_enabled:
+		seed(GameState.get_daily_seed())
+		_route_cfg = GameState.get_daily_route_config()
+	else:
+		randomize()
+		_route_cfg = GameState.get_route_config(GameState.route_level)
 	_total_dist_m = float(_route_cfg["distance_meters"])
 	_dist_rem_m = _total_dist_m
 	_time_left = float(_route_cfg["time_limit"]) + GameState.get_prestige_timer_buffer()
@@ -1005,7 +1010,7 @@ func _start_new_run() -> void:
 		_tilt_controller.request_web_permission()
 		_tilt_controller.request_auto_calibrate()
 
-	if GameState.rush_hour_mode_enabled:
+	if GameState.rush_hour_mode_enabled or GameState.daily_challenge_enabled:
 		_rush_hour_active = true
 		_rush_hour_timer = RUSH_HOUR_DURATION
 		_rush_hour_cooldown = 0.0
@@ -1031,7 +1036,7 @@ func _start_new_run() -> void:
 	hud.update_rescue_event(0.0, false, 1, 0.0, RESCUE_COUNTDOWN_DURATION)
 	hud.update_medevac_event(0.0, false, false, 0.0, MEDEVAC_ESCORT_DURATION)
 	var ward_tier_start: int = GameState.get_unlocked_ward_tier()
-	if GameState.rush_hour_mode_enabled:
+	if GameState.rush_hour_mode_enabled or GameState.daily_challenge_enabled:
 		AudioManager.play_sfx("rush_hour", -4.5, 1.0)
 		hud.show_banner("ROUTE %d — RUSH HOUR MODE ACTIVE (2X CR)!" % int(_route_cfg["level"]), UITheme.COL_AMBER, 1.8)
 	elif ward_tier_start > 0:
@@ -1080,6 +1085,8 @@ func _complete_run(victory: bool) -> void:
 			crew_bonus_credits = int(roundf(float(after_ward_credits) * (crew_mult - 1.0)))
 		credits_earned = after_ward_credits + crew_bonus_credits
 		GameState.record_delivery(final_score, credits_earned)
+		if GameState.daily_challenge_enabled:
+			credits_earned += GameState.mark_daily_completed()
 	else:
 		AudioManager.play_sfx("crash", -3.0, 0.75)
 		var progress_ratio: float = clampf(1.0 - (_dist_rem_m / maxf(_total_dist_m, 1.0)), 0.0, 1.0)
@@ -1093,6 +1100,8 @@ func _complete_run(victory: bool) -> void:
 			crew_bonus_credits = int(roundf(float(after_ward_partial) * (crew_mult - 1.0)))
 		credits_earned = after_ward_partial + crew_bonus_credits
 		GameState.record_attempt_credits(final_score, credits_earned)
+
+	GameState.evaluate_run_achievements(victory, _siren_clears, _near_misses, _alley_rescues, _medevac_crates_collected, GameState.night_vision_enabled)
 
 	var total_run_credits: int = credits_earned + _alley_bonus_credits + _medevac_bonus_credits
 	overlay_ui.show_result(

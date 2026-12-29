@@ -206,6 +206,11 @@ var _lb_status_lbl: Label
 var _lb_rows_box: VBoxContainer
 var _lb_callsign_edit: LineEdit
 
+var _title_daily_btn: Button
+var _title_ach_btn: Button
+var _achievements_panel: PanelContainer
+var _ach_rows_box: VBoxContainer
+
 
 func _ready() -> void:
 	layer = 20
@@ -245,6 +250,7 @@ func _build_ui() -> void:
 	_build_title_panel(bold, reg, touch)
 	_build_garage_panel(bold, reg, touch)
 	_build_leaderboard_panel(bold, reg, touch)
+	_build_achievements_panel(bold, reg, touch)
 	_build_result_panel(bold, reg, touch)
 	_build_pause_panel(bold, reg, touch)
 
@@ -374,6 +380,22 @@ func _build_title_panel(bold: Font, reg: Font, touch: bool) -> void:
 	)
 	btn_row.add_child(garage_btn)
 
+	_title_daily_btn = Button.new()
+	_title_daily_btn.text = "DAILY DISPATCH"
+	_title_daily_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_daily_btn.custom_minimum_size = Vector2(0, 40 if not touch else 56)
+	UITheme.style_button(_title_daily_btn, UITheme.COL_AMBER, 14 if not touch else 17)
+	_title_daily_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -4.0)
+		GameState.toggle_daily_challenge()
+	)
+	vb.add_child(_title_daily_btn)
+
+	var social_row := HBoxContainer.new()
+	social_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	social_row.add_theme_constant_override("separation", 12)
+	vb.add_child(social_row)
+
 	var lb_btn := Button.new()
 	lb_btn.text = "GLOBAL TOP 10"
 	lb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -383,7 +405,18 @@ func _build_title_panel(bold: Font, reg: Font, touch: bool) -> void:
 		AudioManager.play_sfx("ui_click", -4.0)
 		show_leaderboard()
 	)
-	vb.add_child(lb_btn)
+	social_row.add_child(lb_btn)
+
+	_title_ach_btn = Button.new()
+	_title_ach_btn.text = "ACHIEVEMENTS (0/6)"
+	_title_ach_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_ach_btn.custom_minimum_size = Vector2(0, 44 if not touch else 62)
+	UITheme.style_button(_title_ach_btn, UITheme.COL_GREEN, 16 if not touch else 19)
+	_title_ach_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -4.0)
+		show_achievements()
+	)
+	social_row.add_child(_title_ach_btn)
 
 
 func _build_garage_panel(bold: Font, reg: Font, touch: bool) -> void:
@@ -1152,6 +1185,8 @@ func hide_all() -> void:
 	_pause_panel.visible = false
 	if _leaderboard_panel != null:
 		_leaderboard_panel.visible = false
+	if _achievements_panel != null:
+		_achievements_panel.visible = false
 
 
 func show_title() -> void:
@@ -1572,6 +1607,15 @@ func _refresh_dynamic_labels() -> void:
 		_title_stats_lbl.text = "CREDITS: %d CR   •   BEST SCORE: %d   •   DELIVERIES: %d%s" % [
 			GameState.credits, GameState.best_score, GameState.total_deliveries, ward_str
 		]
+	if _title_daily_btn != null:
+		if GameState.is_daily_completed_today():
+			_title_daily_btn.text = "DAILY: DONE TODAY"
+		elif GameState.daily_challenge_enabled:
+			_title_daily_btn.text = "DAILY: ON (+250 CR)"
+		else:
+			_title_daily_btn.text = "DAILY DISPATCH"
+	if _title_ach_btn != null:
+		_title_ach_btn.text = "ACHIEVEMENTS (%d/%d)" % [GameState.unlocked_achievements.size(), GameState.ACHIEVEMENTS.size()]
 	if _title_rush_btn != null:
 		var touch: bool = UITheme.is_touch_device()
 		if GameState.rush_hour_mode_enabled:
@@ -1921,7 +1965,9 @@ func show_leaderboard() -> void:
 	_leaderboard_panel.visible = true
 	if _lb_callsign_edit != null:
 		_lb_callsign_edit.text = GameState.player_callsign
-	if _lb_status_lbl != null:
+	if not LeaderboardClient.cached_entries.is_empty():
+		_on_leaderboard_loaded(LeaderboardClient.cached_entries, true, "SYNCING LATEST...")
+	elif _lb_status_lbl != null:
 		_lb_status_lbl.text = "SYNCING..."
 	LeaderboardClient.fetch_top_scores()
 
@@ -1955,3 +2001,62 @@ func _on_leaderboard_loaded(entries: Array, ok: bool, status_msg: String) -> voi
 		row_lbl.add_theme_color_override("font_color", UITheme.COL_AMBER if rank == 1 else UITheme.COL_TEXT)
 		_lb_rows_box.add_child(row_lbl)
 		rank += 1
+
+
+func _build_achievements_panel(bold: Font, reg: Font, touch: bool) -> void:
+	_achievements_panel = PanelContainer.new()
+	_achievements_panel.custom_minimum_size = Vector2(640 if not touch else 580, 0)
+	_achievements_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_GREEN, UITheme.COL_BG_PANEL, 2, 14, 20, 14))
+	_center.add_child(_achievements_panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	_achievements_panel.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	vb.add_child(hdr)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "ACHIEVEMENTS"
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.add_theme_font_override("font", bold)
+	title_lbl.add_theme_font_size_override("font_size", 22 if not touch else 25)
+	title_lbl.add_theme_color_override("font_color", UITheme.COL_GREEN)
+	hdr.add_child(title_lbl)
+
+	var close_btn := Button.new()
+	close_btn.text = "CLOSE"
+	close_btn.custom_minimum_size = Vector2(100, 38 if not touch else 48)
+	UITheme.style_button(close_btn, UITheme.COL_CYAN, 14 if not touch else 17)
+	close_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -4.0)
+		show_title()
+	)
+	hdr.add_child(close_btn)
+
+	_ach_rows_box = VBoxContainer.new()
+	_ach_rows_box.add_theme_constant_override("separation", 8)
+	vb.add_child(_ach_rows_box)
+
+
+func show_achievements() -> void:
+	hide_all()
+	_update_responsive_layout()
+	_dim_bg.visible = true
+	_root_margin.visible = true
+	_achievements_panel.visible = true
+	if _ach_rows_box == null:
+		return
+	for child in _ach_rows_box.get_children():
+		child.queue_free()
+	for ach in GameState.ACHIEVEMENTS:
+		var aid: String = str(ach.get("id", ""))
+		var unlocked: bool = GameState.unlocked_achievements.has(aid)
+		var row_lbl := Label.new()
+		var badge: String = "[UNLOCKED]" if unlocked else "[LOCKED]"
+		row_lbl.text = "%s  %s (+%d CR) — %s" % [badge, str(ach.get("name", "")), int(ach.get("reward", 0)), str(ach.get("desc", ""))]
+		row_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row_lbl.add_theme_font_size_override("font_size", 14)
+		row_lbl.add_theme_color_override("font_color", UITheme.COL_GREEN if unlocked else UITheme.COL_TEXT_DIM)
+		_ach_rows_box.add_child(row_lbl)
