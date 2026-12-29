@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Firestore Security Rules for Neon Rush Game
+//
+// All `leaderboards/global` reads and writes are handled exclusively server-side
+// by `api/leaderboard.js` via Vercel OIDC -> GCP Workload Identity Federation
+// (`roles/datastore.user`). Server-side Admin/GCP SDK calls bypass client
+// security rules, so zero direct client-side Firestore access is permitted.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny: block all direct client-side reads and writes.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
