@@ -252,7 +252,7 @@ func update_ambulance(delta: float, forward_speed: float) -> void:
 				target_vx = 0.0
 				_steer_input = 0.0
 		elif absf(_tilt_steer_axis) > 0.005:
-			target_vx = _tilt_steer_axis * max_lat_speed
+			target_vx = _tilt_steer_axis * max_lat_speed * 1.15
 			_steer_input = _tilt_steer_axis
 		else:
 			_steer_input = 0.0

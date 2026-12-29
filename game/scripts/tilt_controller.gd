@@ -1,11 +1,11 @@
 class_name TiltController
 extends Node
 
-const DEADZONE: float = 0.065
-const SMOOTH_RATE: float = 15.0
+const DEADZONE: float = 0.045
+const SMOOTH_RATE: float = 18.0
 const MAX_CALIBRATION_OFFSET: float = 0.36
 const WEB_FULL_TILT_DEG: float = 28.0
-const NATIVE_FULL_TILT_G: float = 0.44
+const NATIVE_FULL_TILT_G: float = 0.32
 
 var _sensor_detected: bool = false
 var _web_orient_received: bool = false

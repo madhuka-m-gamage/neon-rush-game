@@ -323,6 +323,7 @@ func _update_responsive_hud() -> void:
 	_right_col.custom_minimum_size.x = right_w
 	if _dashboard != null:
 		_dashboard.set_side_widths(left_w, right_w)
+		_dashboard.set_portrait_compact(is_portrait)
 
 
 func _make_label(text_val: String, font_res: Font, size_px: int, col: Color) -> Label:
