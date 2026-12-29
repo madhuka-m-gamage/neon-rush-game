@@ -39,7 +39,8 @@ async function getFirestoreAccessToken(oidcToken, wif) {
     }),
   });
   if (!stsResp.ok) {
-    throw new Error(`STS token exchange failed: ${stsResp.status}`);
+    const errText = await stsResp.text();
+    throw new Error(`STS token exchange failed: ${stsResp.status} ${errText}`);
   }
   const stsData = await stsResp.json();
   const iamResp = await fetch(
@@ -56,7 +57,8 @@ async function getFirestoreAccessToken(oidcToken, wif) {
     }
   );
   if (!iamResp.ok) {
-    throw new Error(`IAM generateAccessToken failed: ${iamResp.status}`);
+    const errText = await iamResp.text();
+    throw new Error(`IAM generateAccessToken failed: ${iamResp.status} ${errText}`);
   }
   const iamData = await iamResp.json();
   cachedGcpToken = iamData.accessToken;
@@ -113,15 +115,17 @@ function getRedisConfig() {
 
 async function readBoard(req) {
   const wif = getWifConfig();
-  const oidcToken = req && req.headers ? req.headers["x-vercel-oidc-token"] : null;
+  const oidcToken = (req && req.headers && req.headers["x-vercel-oidc-token"]) || process.env.VERCEL_OIDC_TOKEN || null;
   if (wif && oidcToken) {
     try {
       const token = await getFirestoreAccessToken(oidcToken, wif);
       const entries = await readFirestore(token, wif.projectId);
       return { persistence: "firestore", entries };
-    } catch {
-      // Fall through to Redis / memory
+    } catch (err) {
+      console.error("[leaderboard] firestore read fallback:", err && err.message ? err.message : String(err));
     }
+  } else if (wif && !oidcToken) {
+    console.error("[leaderboard] missing oidc token");
   }
   const redis = getRedisConfig();
   if (!redis) {
@@ -151,15 +155,17 @@ async function readBoard(req) {
 async function writeBoard(req, entries) {
   memoryBoard = entries;
   const wif = getWifConfig();
-  const oidcToken = req && req.headers ? req.headers["x-vercel-oidc-token"] : null;
+  const oidcToken = (req && req.headers && req.headers["x-vercel-oidc-token"]) || process.env.VERCEL_OIDC_TOKEN || null;
   if (wif && oidcToken) {
     try {
       const token = await getFirestoreAccessToken(oidcToken, wif);
       await writeFirestore(token, wif.projectId, entries);
       return "firestore";
-    } catch {
-      // Fall through to Redis / memory
+    } catch (err) {
+      console.error("[leaderboard] firestore write fallback:", err && err.message ? err.message : String(err));
     }
+  } else if (wif && !oidcToken) {
+    console.error("[leaderboard] missing oidc token on write");
   }
   const redis = getRedisConfig();
   if (!redis) return "memory";
