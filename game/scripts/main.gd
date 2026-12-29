@@ -257,36 +257,15 @@ func _process(delta: float) -> void:
 	# Dynamic trauma-based camera screen shake
 	_update_screen_shake(delta)
 
-	# Update HUD & Ambulance Dashboard
-	var speed_kmh: int = int(roundf(_current_speed_px * 0.235))
-	var max_speed_kmh: int = GameState.get_top_speed_kmh_for_level(GameState.get_upgrade_level("top_speed"))
+	# Update minimal HUD
 	hud.update_hud(
-		delta,
 		_time_left,
 		_dist_rem_m,
 		_total_dist_m,
-		speed_kmh,
-		int(_score),
-		GameState.credits,
-		int(_route_cfg.get("level", 1)),
 		ambulance.get_siren_charge_ratio(),
 		ambulance.get_bonus_siren_charges(),
-		0,
-		1.0
+		_rush_hour_active
 	)
-	hud.update_dashboard_cockpit(
-		delta,
-		speed_kmh,
-		max_speed_kmh,
-		ambulance.get_siren_charge_ratio(),
-		ambulance.get_bonus_siren_charges(),
-		siren_ratio,
-		ambulance.is_slipping(),
-		_rush_hour_active,
-		active_accent
-	)
-	hud.update_crew_status(GameState.get_selected_crew_data(), _crash_shields, GameState.get_starting_crash_shields())
-	hud.update_rush_hour(delta, _rush_hour_active, _rush_hour_timer, RUSH_HOUR_DURATION, false)
 
 	# Check win / loss conditions
 	if _dist_rem_m <= 0.0:
@@ -676,9 +655,6 @@ func _start_new_run() -> void:
 	mode = Mode.PLAYING
 	overlay_ui.hide_all()
 	hud.set_hud_visible(true)
-	hud.update_mute_label(AudioManager.muted)
-	hud.update_crew_status(GameState.get_selected_crew_data(), _crash_shields, GameState.get_starting_crash_shields())
-	hud.update_rush_hour(0.0, _rush_hour_active, _rush_hour_timer, RUSH_HOUR_DURATION, false)
 	if GameState.daily_challenge_enabled:
 		AudioManager.play_sfx("rush_hour", -4.5, 1.0)
 		hud.show_banner("DAILY DISPATCH — RUSH HOUR (2X CR)!", UITheme.COL_AMBER, 1.8)
