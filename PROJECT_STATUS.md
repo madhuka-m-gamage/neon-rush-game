@@ -13,6 +13,7 @@
 - Cross-platform `game/export_presets.cfg` (Web without threads for Vercel/GitHub Pages/itch.io compatibility, Linux, Windows Desktop, Android).
 - Verified headless Web (HTML5/WebGL) release export to `builds/web/`.
 - GitHub Actions Web export workflow in `.github/workflows/export-web.yml`.
+- Vercel static Web hosting (`vercel.json`) deployed to `https://neon-siren-rush.vercel.app`.
 - Workspace `.agents/` configuration (`PROJECT_BRIEF.md`, `AGENTS.md`, `skills.json`, `plugins.json`).
 - Git repository initialized on `staging-antigravity` with Godot-aware `.gitignore`.
 

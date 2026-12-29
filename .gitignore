@@ -15,4 +15,5 @@ game/builds/
 
 # Original reference import
 game-files/
+.vercel
 .DS_Store
