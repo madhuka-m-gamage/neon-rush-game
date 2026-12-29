@@ -29,7 +29,10 @@ func _init_blur_streaks() -> void:
 
 
 func spawn_sparks(pos: Vector2, color: Color, count: int = 16, speed_min: float = 120.0, speed_max: float = 340.0) -> void:
-	for i in range(count):
+	var n: int = maxi(1, count / 2)
+	for i in range(n):
+		if _sparks.size() >= 60:
+			return
 		var ang: float = randf_range(0.0, TAU)
 		var spd: float = randf_range(speed_min, speed_max)
 		_sparks.append({
@@ -43,7 +46,7 @@ func spawn_sparks(pos: Vector2, color: Color, count: int = 16, speed_min: float 
 
 
 func spawn_speed_spark(pos: Vector2, vel: Vector2, color: Color, size: float = 4.2, life: float = 0.34) -> void:
-	if _sparks.size() > 130:
+	if _sparks.size() >= 60:
 		return
 	_sparks.append({
 		"pos": pos,
@@ -56,10 +59,12 @@ func spawn_speed_spark(pos: Vector2, vel: Vector2, color: Color, size: float = 4
 
 
 func spawn_siren_burst_particles(origin: Vector2, primary_col: Color, secondary_col: Color) -> void:
-	_siren_flash_alpha = 0.36
+	_siren_flash_alpha = 0.22
 	_siren_flash_color = secondary_col
-	for i in range(28):
-		var ang: float = (TAU * float(i)) / 28.0 + randf_range(-0.08, 0.08)
+	for i in range(14):
+		if _sparks.size() >= 60:
+			return
+		var ang: float = (TAU * float(i)) / 14.0 + randf_range(-0.08, 0.08)
 		var spd: float = randf_range(260.0, 560.0)
 		var col: Color = primary_col if i % 2 == 0 else secondary_col
 		_sparks.append({

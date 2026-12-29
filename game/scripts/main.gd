@@ -295,6 +295,8 @@ func _process(delta: float) -> void:
 
 
 func trigger_screen_shake(amp: float, duration: float = 0.30, rot_deg: float = 1.2, kick: Vector2 = Vector2.ZERO) -> void:
+	amp *= 0.6
+	rot_deg *= 0.6
 	var clamped_dur: float = maxf(0.08, duration)
 	if amp >= _shake_max_amp * (_shake_trauma * _shake_trauma):
 		_shake_max_amp = maxf(_shake_max_amp * _shake_trauma, amp)
@@ -524,7 +526,7 @@ func _award_near_miss(pos: Vector2) -> void:
 	var is_jax: bool = GameState.selected_crew == "med_jax"
 	_time_left += time_bonus
 	AudioManager.play_sfx("near_miss", -4.5, randf_range(0.96, 1.12))
-	var fx_col: Color = UITheme.COL_AMBER if is_rush else (UITheme.COL_GREEN if is_jax else UITheme.COL_CYAN)
+	var fx_col: Color = UITheme.COL_AMBER if is_rush else UITheme.COL_CYAN
 	effects.spawn_sparks(pos + Vector2(0.0, -10.0), fx_col, 12 if is_rush else 10, 90.0, 220.0)
 	var heal_tag: String = " (JAX)" if is_jax else ""
 	if is_rush:
@@ -616,11 +618,11 @@ func _on_ambulance_hit(is_roadwork: bool) -> void:
 		trigger_screen_shake(28.0, 0.42, 2.2, Vector2(0.0, 16.0))
 	else:
 		trigger_screen_shake(22.0, 0.35, 1.6, Vector2(0.0, 12.0))
-	var spark_col: Color = UITheme.COL_AMBER if is_roadwork else UITheme.COL_RED
+	var spark_col: Color = UITheme.COL_AMBER
 	effects.spawn_sparks(ambulance.position + Vector2(0.0, -24.0), spark_col, 22, 140.0, 380.0)
 	var msg: String = "ROADWORK HIT! -%.1fs" % time_penalty if is_roadwork else "TRAFFIC IMPACT! -%.1fs" % time_penalty
-	effects.spawn_popup(ambulance.position + Vector2(0.0, -64.0), msg, UITheme.COL_RED)
-	hud.show_banner(msg, UITheme.COL_RED, 1.2)
+	effects.spawn_popup(ambulance.position + Vector2(0.0, -64.0), msg, UITheme.COL_AMBER)
+	hud.show_banner(msg, UITheme.COL_AMBER, 1.2)
 
 
 func _clear_traffic() -> void:

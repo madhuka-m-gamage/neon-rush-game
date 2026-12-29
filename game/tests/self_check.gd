@@ -19,6 +19,7 @@ func _initialize() -> void:
 		test_daily_route_stable(gs)
 		test_hints_flag_roundtrip(gs)
 	test_no_removed_refs()
+	test_palette_only()
 	test_step_lane_bounds()
 	if _fails == 0:
 		print("SELF_CHECK OK")
@@ -99,5 +100,24 @@ func test_hints_flag_roundtrip(gs) -> void:
 	gs._apply_save({"saveVersion": 2, "hintsSeen": true})
 	_check(gs.hints_seen == true, "hints_seen should load as true")
 	_check(bool(gs._serialize().get("hintsSeen", false)) == true, "hintsSeen should serialize as true")
+
+
+func test_palette_only() -> void:
+	var dir := DirAccess.open("res://scripts")
+	_check(dir != null, "could not open res://scripts")
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var fname: String = dir.get_next()
+	while fname != "":
+		if not dir.current_is_dir() and fname.ends_with(".gd"):
+			var f := FileAccess.open("res://scripts/" + fname, FileAccess.READ)
+			if f != null:
+				var text: String = f.get_as_text()
+				f.close()
+				if text.contains("COL_GREEN") or text.contains("COL_RED"):
+					_check(false, "%s still uses COL_GREEN or COL_RED" % fname)
+		fname = dir.get_next()
+	dir.list_dir_end()
 
 
