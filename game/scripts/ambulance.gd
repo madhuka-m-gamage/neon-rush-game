@@ -80,7 +80,7 @@ func reset_for_run(start_y: float) -> void:
 	_siren_fx_timer = 0.0
 	_shield_flash_timer = 0.0
 	active_shields = GameState.get_starting_crash_shields()
-	bonus_siren_charges = GameState.get_starting_bonus_siren_charges()
+	bonus_siren_charges = 0
 	refresh_upgrades()
 	siren_cooldown_timer = 0.0
 	_shockwaves.clear()

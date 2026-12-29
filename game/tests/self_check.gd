@@ -20,6 +20,8 @@ func _initialize() -> void:
 	test_no_removed_refs()
 	if _fails == 0:
 		print("SELF_CHECK OK")
+	else:
+		print("SELF_CHECK FAILED: ", _fails)
 	quit(_fails)
 
 
@@ -68,12 +70,11 @@ func test_no_removed_refs() -> void:
 	dir.list_dir_begin()
 	var fname: String = dir.get_next()
 	while fname != "":
-		if not dir.current_is_dir() and fname.ends_with(".gd"):
+		if not dir.current_is_dir() and fname.ends_with(".gd") and fname != "game_state.gd":
 			var f := FileAccess.open("res://scripts/" + fname, FileAccess.READ)
 			if f != null:
 				var text: String = f.get_as_text().to_lower()
-				if fname == "game_state.gd":
-					continue
+				f.close()
 				for word in banned:
 					if text.contains(word):
 						_check(false, "%s contains banned ref '%s'" % [fname, word])
