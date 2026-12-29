@@ -153,9 +153,11 @@ func _update_camera_framing() -> void:
 
 	# Bottom center is completely clear of HUD modules; keep a light bottom edge margin for maximum forward visibility
 	var safe: Dictionary = UITheme.get_safe_insets(vp_size)
-	var bottom_hud_px: float = (130.0 if aspect < 0.85 else 40.0) + float(safe["bottom"])
+	var bottom_hud_px: float = (175.0 if aspect < 0.85 else 40.0) + float(safe["bottom"])
 	var max_amb_y: float = _visible_bottom_y - (bottom_hud_px / camera.zoom.y) - 56.0
-	var amb_y: float = clampf(vis_h * 0.34, 160.0, maxf(160.0, max_amb_y))
+	var amb_ratio: float = 0.27 if aspect < 0.85 else 0.34
+	var min_amb_y: float = 130.0 if aspect < 0.85 else 160.0
+	var amb_y: float = clampf(vis_h * amb_ratio, min_amb_y, maxf(min_amb_y, max_amb_y))
 	ambulance.position.y = amb_y
 
 
@@ -846,7 +848,13 @@ func _award_near_miss(pos: Vector2) -> void:
 		hud.show_banner("NEAR MISS!  +150 PTS  +%.1fs%s" % [time_bonus, heal_tag], fx_col, 0.9)
 
 
+func _haptic(ms: int) -> void:
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		Input.vibrate_handheld(ms)
+
+
 func _on_siren_burst(origin: Vector2, radius: float) -> void:
+	_haptic(45)
 	var paint_glow: Color = GameState.get_selected_paint_data().get("glow", UITheme.COL_CYAN)
 	effects.spawn_siren_burst_particles(ambulance.position, paint_glow, UITheme.COL_MAGENTA)
 	var cleared_count: int = 0
@@ -932,6 +940,7 @@ func _on_ambulance_area_entered(area: Area2D) -> void:
 
 
 func _on_ambulance_hit(is_roadwork: bool) -> void:
+	_haptic(110)
 	_current_speed_px = maxf(240.0, _current_speed_px * ambulance.hit_slowdown_factor)
 	var time_penalty: float = 2.0 if is_roadwork else 1.5
 	_time_left = maxf(0.0, _time_left - time_penalty)
@@ -947,6 +956,7 @@ func _on_ambulance_hit(is_roadwork: bool) -> void:
 
 
 func _on_ambulance_hit_cones() -> void:
+	_haptic(24)
 	_current_speed_px = maxf(340.0, _current_speed_px * 0.68)
 	var time_penalty: float = 1.0
 	_time_left = maxf(0.0, _time_left - time_penalty)

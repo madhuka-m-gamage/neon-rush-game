@@ -324,11 +324,48 @@ func update_siren(delta: float, siren_ratio: float, bonus_siren_charges: int, si
 
 func set_side_widths(left_w: float, right_w: float) -> void:
 	if _mission_panel != null:
-		_mission_panel.custom_minimum_size.x = maxf(180.0, left_w - 10.0)
+		_mission_panel.custom_minimum_size.x = maxf(140.0, left_w - 8.0)
 	if _speedo_panel != null:
-		_speedo_panel.custom_minimum_size.x = maxf(170.0, right_w - 10.0)
+		_speedo_panel.custom_minimum_size.x = maxf(140.0, right_w - 8.0)
 	if _siren_btn != null:
-		_siren_btn.custom_minimum_size.x = maxf(170.0, right_w - 10.0)
+		_siren_btn.custom_minimum_size.x = maxf(140.0, right_w - 8.0)
+
+
+func set_portrait_compact(compact: bool) -> void:
+	if compact:
+		if _speedo_panel != null:
+			_speedo_panel.custom_minimum_size.y = 82.0
+		if _siren_btn != null:
+			_siren_btn.custom_minimum_size.y = 66.0
+		if _mission_panel != null:
+			_mission_panel.add_theme_stylebox_override("panel", _make_module_style(_accent_color, 8, 6))
+		if _timer_label != null:
+			_timer_label.add_theme_font_size_override("font_size", 24)
+		if _route_label != null:
+			_route_label.add_theme_font_size_override("font_size", 13)
+		if _credits_label != null:
+			_credits_label.add_theme_font_size_override("font_size", 13)
+		if _dist_label != null:
+			_dist_label.add_theme_font_size_override("font_size", 13)
+		if _status_badge_label != null:
+			_status_badge_label.add_theme_font_size_override("font_size", 11)
+	else:
+		if _speedo_panel != null:
+			_speedo_panel.custom_minimum_size.y = 132.0 if _touch else 118.0
+		if _siren_btn != null:
+			_siren_btn.custom_minimum_size.y = 92.0 if _touch else 84.0
+		if _mission_panel != null:
+			_mission_panel.add_theme_stylebox_override("panel", _make_module_style(_accent_color, 12, 9))
+		if _timer_label != null:
+			_timer_label.add_theme_font_size_override("font_size", 30 if _touch else 26)
+		if _route_label != null:
+			_route_label.add_theme_font_size_override("font_size", 15 if _touch else 12)
+		if _credits_label != null:
+			_credits_label.add_theme_font_size_override("font_size", 15 if _touch else 12)
+		if _dist_label != null:
+			_dist_label.add_theme_font_size_override("font_size", 15 if _touch else 13)
+		if _status_badge_label != null:
+			_status_badge_label.add_theme_font_size_override("font_size", 13 if _touch else 11)
 
 
 func update_cockpit(delta: float, speed_kmh: int, max_speed_kmh: int, siren_fx_ratio: float, is_slipping: bool, rush_active: bool, accent_col: Color) -> void:
